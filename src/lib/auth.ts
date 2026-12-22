@@ -27,15 +27,61 @@ function hashSessionToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
+function getSigningSecret(): string {
+  if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
+  const db = getDb();
+  const row = db.prepare(`SELECT created_at FROM admins ORDER BY id ASC LIMIT 1`).get() as
+    | { created_at: string }
+    | undefined;
+  return crypto
+    .createHash('sha256')
+    .update(`lumiere-session-key:${row?.created_at || 'default'}`)
+    .digest('hex');
+}
+
+function signTokenPayload(userType: 'admin' | 'customer', userId: number, expiresAtMs: number): string {
+  const payload = Buffer.from(
+    JSON.stringify({ t: userType, id: userId, exp: expiresAtMs, n: crypto.randomBytes(8).toString('hex') })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySignedToken(token: string, expectedType: 'admin' | 'customer'): { userId: number } | null {
+  const dot = token.indexOf('.');
+  if (dot <= 0) return null;
+  const payload = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expectedSig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      t: string;
+      id: number;
+      exp: number;
+    };
+    if (parsed.t !== expectedType || !Number.isFinite(parsed.id) || parsed.exp <= Date.now()) {
+      return null;
+    }
+    return { userId: parsed.id };
+  } catch {
+    return null;
+  }
+}
+
 export function createSession(userType: 'admin' | 'customer', userId: number, ttlDays = 7): {
   rawToken: string;
   expiresAt: string;
 } {
   const db = getDb();
-  const rawToken = crypto.randomBytes(32).toString('hex');
-  const tokenHash = hashSessionToken(rawToken);
   const now = new Date();
   const expires = new Date(now.getTime() + ttlDays * 24 * 60 * 60 * 1000);
+  const rawToken = signTokenPayload(userType, userId, expires.getTime());
+  const tokenHash = hashSessionToken(rawToken);
   db.prepare(
     `INSERT INTO sessions (id, user_type, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)`
   ).run(tokenHash, userType, userId, expires.toISOString(), now.toISOString());
@@ -96,12 +142,21 @@ export async function getAuthenticatedAdmin(): Promise<{
     )
     .get(tokenHash) as { id: number; name: string; email: string; role: string; expires_at: string } | undefined;
 
-  if (!row) return null;
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
-    db.prepare(`DELETE FROM sessions WHERE id = ?`).run(tokenHash);
-    return null;
+  if (row) {
+    if (new Date(row.expires_at).getTime() <= Date.now()) {
+      db.prepare(`DELETE FROM sessions WHERE id = ?`).run(tokenHash);
+      return null;
+    }
+    return { id: row.id, name: row.name, email: row.email, role: row.role };
   }
-  return { id: row.id, name: row.name, email: row.email, role: row.role };
+
+  // Stateless HMAC fallback for multi-instance serverless deployments (e.g. Vercel)
+  const verified = verifySignedToken(raw, 'admin');
+  if (!verified) return null;
+  const admin = db
+    .prepare(`SELECT id, name, email, role FROM admins WHERE id = ?`)
+    .get(verified.userId) as { id: number; name: string; email: string; role: string } | undefined;
+  return admin ? { id: admin.id, name: admin.name, email: admin.email, role: admin.role } : null;
 }
 
 export async function getAuthenticatedCustomer(): Promise<{
@@ -136,19 +191,45 @@ export async function getAuthenticatedCustomer(): Promise<{
       }
     | undefined;
 
-  if (!row) return null;
-  if (new Date(row.expires_at).getTime() <= Date.now()) {
-    db.prepare(`DELETE FROM sessions WHERE id = ?`).run(tokenHash);
-    return null;
+  if (row) {
+    if (new Date(row.expires_at).getTime() <= Date.now()) {
+      db.prepare(`DELETE FROM sessions WHERE id = ?`).run(tokenHash);
+      return null;
+    }
+    return {
+      id: row.id,
+      full_name: row.full_name,
+      email: row.email,
+      phone: row.phone,
+      default_address: row.default_address,
+      default_city: row.default_city,
+    };
   }
-  return {
-    id: row.id,
-    full_name: row.full_name,
-    email: row.email,
-    phone: row.phone,
-    default_address: row.default_address,
-    default_city: row.default_city,
-  };
+
+  const verified = verifySignedToken(raw, 'customer');
+  if (!verified) return null;
+  const cust = db
+    .prepare(`SELECT id, full_name, email, phone, default_address, default_city FROM customers WHERE id = ?`)
+    .get(verified.userId) as
+    | {
+        id: number;
+        full_name: string;
+        email: string;
+        phone: string;
+        default_address: string;
+        default_city: string;
+      }
+    | undefined;
+  return cust
+    ? {
+        id: cust.id,
+        full_name: cust.full_name,
+        email: cust.email,
+        phone: cust.phone,
+        default_address: cust.default_address,
+        default_city: cust.default_city,
+      }
+    : null;
 }
 
 export function verifySameOriginMutation(req: NextRequest): boolean {
