@@ -1,0 +1,9 @@
+node_modules
+.next
+.vercel
+.git
+.tmp-chrome-profile
+.tmp-chrome-vid
+data/*.db-shm
+data/*.db-wal
+tsconfig.tsbuildinfo

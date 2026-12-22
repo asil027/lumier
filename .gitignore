@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.vercel/
+.env*.local
+.tmp-chrome-profile/
+.tmp-chrome-vid/
+data/*.db-shm
+data/*.db-wal
+*.tsbuildinfo

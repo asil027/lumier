@@ -1,8 +1,10 @@
 {
-  "name": "10",
+  "name": "lumiere-makeup",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Lumiere Makeup luxury cosmetics e-commerce storefront and admin dashboard",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
