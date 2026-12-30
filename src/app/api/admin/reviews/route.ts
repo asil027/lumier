@@ -4,6 +4,8 @@ import { getDb } from '@/lib/db';
 import { getAuthenticatedAdmin, verifySameOriginMutation } from '@/lib/auth';
 import { getReviewsAdmin } from '@/lib/queries';
 
+export const dynamic = 'force-dynamic';
+
 function recalculateProductRating(productId: number) {
   const db = getDb();
   const agg = db

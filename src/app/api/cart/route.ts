@@ -4,10 +4,15 @@ import { getCartItems } from '@/lib/queries';
 import { resolveCartId, attachGuestCookie, CART_COOKIE_NAME } from '@/lib/cart-server';
 import { verifySameOriginMutation } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const { cartId } = await resolveCartId(false);
   const items = cartId ? getCartItems(cartId) : [];
-  return NextResponse.json({ items });
+  return NextResponse.json(
+    { items },
+    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }
 
 export async function POST(req: NextRequest) {

@@ -11,7 +11,7 @@ export function WishlistClient({ settings }: { settings: StoreSettings }) {
   const { wishlistProducts } = useStore();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F1DFDF] pb-5">
         <div>
           <h1 className="font-serif-luxury text-3xl font-semibold text-[#292020] sm:text-4xl">
@@ -21,13 +21,13 @@ export function WishlistClient({ settings }: { settings: StoreSettings }) {
             Your saved Lumière shades and beauty favorites.
           </p>
         </div>
-        <Link href="/shop" className="btn-luxury-dark">
+        <Link href="/shop" className="btn-luxury-dark w-full sm:w-auto">
           Continue Shopping
         </Link>
       </div>
 
       {wishlistProducts.length === 0 ? (
-        <div className="mt-8 rounded-3xl border border-[#F1DFDF] bg-white p-12 text-center">
+        <div className="mt-8 rounded-3xl border border-[#F1DFDF] bg-white p-8 text-center sm:p-12">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FBF0F0] text-[#965C59]">
             <Heart className="h-6 w-6" aria-hidden="true" />
           </div>
@@ -42,7 +42,7 @@ export function WishlistClient({ settings }: { settings: StoreSettings }) {
           </Link>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
           {wishlistProducts.map((product) => (
             <ProductCard
               key={product.id}

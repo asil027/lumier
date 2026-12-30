@@ -1,7 +1,10 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { ensureSeeded } from '@/lib/seed';
 import { verifySameOriginMutation } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   if (!verifySameOriginMutation(req)) {
@@ -44,6 +47,8 @@ export async function POST(req: NextRequest) {
          VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`
       )
       .run(productId, customerName, customerEmail, rating, title, comment, now);
+
+    revalidatePath('/admin');
 
     return NextResponse.json({
       reviewId: Number(info.lastInsertRowid),

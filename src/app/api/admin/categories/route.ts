@@ -5,10 +5,15 @@ import { getAuthenticatedAdmin, verifySameOriginMutation } from '@/lib/auth';
 import { getAllCategoriesAdmin } from '@/lib/queries';
 import { slugify } from '@/lib/format';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ categories: getAllCategoriesAdmin() });
+  return NextResponse.json(
+    { categories: getAllCategoriesAdmin() },
+    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -36,8 +41,10 @@ export async function POST(req: NextRequest) {
     )
     .run(name, slug, description, imageUrl, sortOrder, isActive, new Date().toISOString());
 
+  revalidatePath('/');
   revalidatePath('/', 'layout');
   revalidatePath('/shop');
+  revalidatePath('/admin');
   return NextResponse.json({ id: Number(info.lastInsertRowid), categories: getAllCategoriesAdmin() }, { status: 201 });
 }
 
@@ -64,8 +71,10 @@ export async function PATCH(req: NextRequest) {
     `UPDATE categories SET name = ?, description = ?, image_url = ?, sort_order = ?, is_active = ? WHERE id = ?`
   ).run(name, description, imageUrl, sortOrder, isActive, id);
 
+  revalidatePath('/');
   revalidatePath('/', 'layout');
   revalidatePath('/shop');
+  revalidatePath('/admin');
   return NextResponse.json({ categories: getAllCategoriesAdmin() });
 }
 
@@ -86,7 +95,9 @@ export async function DELETE(req: NextRequest) {
     );
   }
   db.prepare(`DELETE FROM categories WHERE id = ?`).run(id);
+  revalidatePath('/');
   revalidatePath('/', 'layout');
   revalidatePath('/shop');
+  revalidatePath('/admin');
   return NextResponse.json({ categories: getAllCategoriesAdmin() });
 }

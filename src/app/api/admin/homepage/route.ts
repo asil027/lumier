@@ -4,11 +4,15 @@ import { getDb } from '@/lib/db';
 import { getAuthenticatedAdmin, verifySameOriginMutation } from '@/lib/auth';
 import { getStoreBundle } from '@/lib/queries';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { homepage } = getStoreBundle();
+  revalidatePath('/');
   revalidatePath('/', 'layout');
+  revalidatePath('/admin');
   return NextResponse.json({ homepage });
 }
 
@@ -84,6 +88,8 @@ export async function PUT(req: NextRequest) {
   );
 
   const { homepage } = getStoreBundle();
+  revalidatePath('/');
   revalidatePath('/', 'layout');
+  revalidatePath('/admin');
   return NextResponse.json({ homepage });
 }

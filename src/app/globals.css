@@ -16,11 +16,19 @@
   --card-bg: #FAF0EF;
   --shadow-soft: 0 10px 30px -12px rgba(41, 32, 32, 0.12);
   --shadow-card: 0 6px 22px -8px rgba(183, 123, 120, 0.22);
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
 }
 
 html {
   scrollbar-gutter: stable;
   scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -41,7 +49,16 @@ body {
   line-height: 1.55;
   text-align: start;
   margin: 0;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+}
+
+img, video {
+  max-inline-size: 100%;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
 }
 
 h1, h2, h3, h4, .font-serif-luxury {
@@ -49,8 +66,12 @@ h1, h2, h3, h4, .font-serif-luxury {
   text-wrap: balance;
 }
 
-p {
+p, li {
   text-wrap: pretty;
+}
+
+:where(button:not(.swatch-dot), select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], nav a) {
+  min-block-size: var(--target-size);
 }
 
 :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -193,19 +214,38 @@ dialog::backdrop {
     border-radius: 0.85rem;
     background: var(--white);
     overflow: hidden;
+    box-shadow: 0 4px 14px -8px rgba(41, 32, 32, 0.12);
   }
-  .responsive-admin-table tbody th[data-label],
+  .responsive-admin-table tbody th[data-label] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.75rem 0.9rem;
+    text-align: left;
+    background: #FDF5F4;
+    border-bottom: 1px solid var(--border-blush);
+  }
+  .responsive-admin-table tbody th[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--rose-gold-deep);
+  }
   .responsive-admin-table tbody td[data-label] {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.5rem 0.75rem;
     padding: 0.65rem 0.9rem;
     text-align: right;
   }
-  .responsive-admin-table tbody th[data-label]::before,
   .responsive-admin-table tbody td[data-label]::before {
     content: attr(data-label);
+    font-size: 0.78rem;
     font-weight: 600;
     color: var(--muted-text);
     text-align: left;
@@ -217,15 +257,24 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.25rem;
+  gap: clamp(0.65rem, 2vw, 1.25rem);
 }
 .section-divider-heading::before,
 .section-divider-heading::after {
   content: "";
   height: 1px;
   flex: 1 1 0%;
+  min-width: 1.25rem;
   max-width: 14rem;
   background: linear-gradient(to right, transparent, var(--soft-rose), transparent);
+}
+
+/* Hide scrollbars cleanly for horizontal pill strips on mobile */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Form controls accessible min tap size & 16px floor */

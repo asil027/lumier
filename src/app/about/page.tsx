@@ -15,13 +15,13 @@ export default function AboutPage() {
       openingHours={openingHours}
       categories={categories}
     >
-      <section className="bg-gradient-to-b from-[#F9E3E3] to-[#FFF9F5] px-4 py-14 sm:px-6">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-12">
+      <section className="bg-gradient-to-b from-[#F9E3E3] to-[#FFF9F5] px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#965C59]">
               Our Philosophy
             </p>
-            <h1 className="mt-3 font-serif-luxury text-4xl font-semibold leading-tight text-[#292020] sm:text-5xl">
+            <h1 className="mt-3 font-serif-luxury text-[clamp(2rem,1.4rem+2.5vw,3rem)] font-semibold leading-tight text-[#292020]">
               {homepage.about_heading}
             </h1>
             <p className="mt-4 text-base leading-relaxed text-[#4E3E3E]">
@@ -52,8 +52,8 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {[
             {
               icon: Sparkles,

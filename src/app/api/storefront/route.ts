@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStoreBundle, getProducts } from '@/lib/queries';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   const bundle = getStoreBundle();
   const url = new URL(req.url);
@@ -18,8 +20,22 @@ export async function GET(req: NextRequest) {
     sort,
   });
 
-  return NextResponse.json({
-    ...bundle,
-    products,
-  });
+  const bestsellers = getProducts({ bestseller: true, limit: 24 });
+  const newArrivals = getProducts({ newArrival: true, limit: 12 });
+  const allProducts = getProducts({ limit: 50 });
+
+  return NextResponse.json(
+    {
+      ...bundle,
+      products,
+      bestsellers,
+      newArrivals,
+      allProducts,
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+      },
+    }
+  );
 }

@@ -1,5 +1,5 @@
 import { getDb } from './db';
-import { ensureSeeded } from './seed';
+import { backfillGuestOrderCustomers, ensureSeeded } from './seed';
 import type {
   CartItem,
   Category,
@@ -380,15 +380,17 @@ export function getCustomerOrders(customerId: number): Order[] {
 
 export function getCustomersAdmin(): Array<Customer & { orders: Order[] }> {
   ensureSeeded();
+  backfillGuestOrderCustomers();
   const db = getDb();
   const rows = plainRows(
     db
       .prepare(
         `SELECT c.id, c.full_name, c.email, c.phone, c.default_address, c.default_city, c.created_at,
+          CASE WHEN c.password_hash = '' THEN 1 ELSE 0 END AS is_guest,
           (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count,
           (SELECT COALESCE(SUM(o.total_pkr), 0) FROM orders o WHERE o.customer_id = c.id AND o.status != 'Cancelled') AS total_spent_pkr
          FROM customers c
-         ORDER BY c.created_at DESC`
+         ORDER BY COALESCE((SELECT MAX(o.created_at) FROM orders o WHERE o.customer_id = c.id), c.created_at) DESC, c.id DESC`
       )
       .all() as unknown as Customer[]
   );
@@ -417,8 +419,63 @@ export function getReviewsAdmin(statusFilter?: string): Review[] {
   );
 }
 
-export function getAdminDashboardStats() {
+export function markAdminSectionSeen(adminId: number, section: 'orders' | 'reviews') {
   ensureSeeded();
+  const db = getDb();
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT OR IGNORE INTO admin_seen_state (admin_id, last_seen_order_id, last_seen_review_id, updated_at)
+     VALUES (?, 0, 0, ?)`
+  ).run(adminId, now);
+
+  if (section === 'orders') {
+    const row = db.prepare(`SELECT COALESCE(MAX(id), 0) AS max_id FROM orders`).get() as { max_id: number };
+    db.prepare(
+      `UPDATE admin_seen_state
+       SET last_seen_order_id = MAX(last_seen_order_id, ?), updated_at = ?
+       WHERE admin_id = ?`
+    ).run(row.max_id, now, adminId);
+  } else {
+    const row = db.prepare(`SELECT COALESCE(MAX(id), 0) AS max_id FROM reviews`).get() as { max_id: number };
+    db.prepare(
+      `UPDATE admin_seen_state
+       SET last_seen_review_id = MAX(last_seen_review_id, ?), updated_at = ?
+       WHERE admin_id = ?`
+    ).run(row.max_id, now, adminId);
+  }
+}
+
+function buildSalesSeries(
+  allOrders: Array<{ total_pkr: number; status: string; created_at: string }>,
+  days: number
+) {
+  const series: Array<{ label: string; dateKey: string; revenue: number; orders: number }> = [];
+  const labelFormat: Intl.DateTimeFormatOptions =
+    days <= 7
+      ? { timeZone: 'Asia/Karachi', weekday: 'short' }
+      : { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric' };
+
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    const dateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(d);
+    const label = new Intl.DateTimeFormat('en-US', labelFormat).format(d);
+    let rev = 0;
+    let cnt = 0;
+    for (const o of allOrders) {
+      const oKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date(o.created_at));
+      if (oKey === dateKey) {
+        rev += o.total_pkr;
+        cnt += 1;
+      }
+    }
+    series.push({ label, dateKey, revenue: rev, orders: cnt });
+  }
+  return series;
+}
+
+export function getAdminDashboardStats(adminId?: number) {
+  ensureSeeded();
+  backfillGuestOrderCustomers();
   const db = getDb();
   const orderStats = db
     .prepare(
@@ -442,36 +499,38 @@ export function getAdminDashboardStats() {
     .prepare(`SELECT COUNT(*) AS pending_reviews FROM reviews WHERE status = 'pending'`)
     .get() as { pending_reviews: number };
 
-  // Build 7-day revenue series in Asia/Karachi
-  const recent7Days: Array<{ label: string; dateKey: string; revenue: number; orders: number }> = [];
+  const seenRow = adminId
+    ? (db
+        .prepare(`SELECT last_seen_order_id, last_seen_review_id FROM admin_seen_state WHERE admin_id = ?`)
+        .get(adminId) as { last_seen_order_id: number; last_seen_review_id: number } | undefined)
+    : undefined;
+
+  const lastSeenOrderId = seenRow?.last_seen_order_id ?? 0;
+  const lastSeenReviewId = seenRow?.last_seen_review_id ?? 0;
+
+  const unseenOrderStats = db
+    .prepare(`SELECT COUNT(*) AS cnt FROM orders WHERE id > ? AND status = 'Pending'`)
+    .get(lastSeenOrderId) as { cnt: number };
+
+  const unseenReviewStats = db
+    .prepare(`SELECT COUNT(*) AS cnt FROM reviews WHERE id > ? AND status = 'pending'`)
+    .get(lastSeenReviewId) as { cnt: number };
+
   const allOrders = db
     .prepare(`SELECT total_pkr, status, created_at FROM orders WHERE status != 'Cancelled'`)
     .all() as Array<{ total_pkr: number; status: string; created_at: string }>;
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-    const dateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(d);
-    const label = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', weekday: 'short' }).format(d);
-    let rev = 0;
-    let cnt = 0;
-    for (const o of allOrders) {
-      const oKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date(o.created_at));
-      if (oKey === dateKey) {
-        rev += o.total_pkr;
-        cnt += 1;
-      }
-    }
-    recent7Days.push({ label, dateKey, revenue: rev, orders: cnt });
-  }
 
   return {
     totalOrders: orderStats.total_orders,
     totalRevenue: orderStats.total_revenue,
     pendingOrders: orderStats.pending_orders,
+    unseenOrders: unseenOrderStats.cnt,
     totalProducts: productStats.total_products,
     totalCustomers: customerStats.total_customers,
     pendingReviews: pendingReviews.pending_reviews,
-    salesSeries: recent7Days,
+    unseenReviews: unseenReviewStats.cnt,
+    salesSeries: buildSalesSeries(allOrders, 7),
+    salesSeries30: buildSalesSeries(allOrders, 30),
     recentOrders: getOrdersAdmin().slice(0, 6),
     recentReviews: getReviewsAdmin().slice(0, 5),
   };

@@ -90,6 +90,13 @@ function initSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS admin_seen_state (
+      admin_id INTEGER PRIMARY KEY REFERENCES admins(id) ON DELETE CASCADE,
+      last_seen_order_id INTEGER NOT NULL DEFAULT 0,
+      last_seen_review_id INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS sessions (
       id TEXT PRIMARY KEY,
       user_type TEXT NOT NULL CHECK(user_type IN ('admin', 'customer')),

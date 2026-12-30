@@ -47,8 +47,8 @@ export function ProductDetailClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <nav aria-label="Breadcrumb" className="mb-6 text-xs text-[#6B5757]">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
+      <nav aria-label="Breadcrumb" className="mb-4 text-xs text-[#6B5757] sm:mb-6">
         <Link href="/" className="hover:text-[#965C59]">
           Home
         </Link>
@@ -64,10 +64,10 @@ export function ProductDetailClient({
         <span className="font-semibold text-[#292020]">{product.name}</span>
       </nav>
 
-      <div className="grid gap-10 lg:grid-cols-12">
+      <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Product Image Gallery */}
         <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-3xl border border-[#F1DFDF] bg-gradient-to-b from-[#FCEBEB] to-[#F7DCDC]">
+          <div className="overflow-hidden rounded-2xl border border-[#F1DFDF] bg-gradient-to-b from-[#FCEBEB] to-[#F7DCDC] sm:rounded-3xl">
             <img
               src={images[activeImageIdx]?.image_url}
               alt={images[activeImageIdx]?.alt_text || product.name}
@@ -75,14 +75,14 @@ export function ProductDetailClient({
             />
           </div>
           {images.length > 1 && (
-            <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
+            <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1 sm:mt-4 sm:gap-3">
               {images.map((img, idx) => (
                 <button
                   key={img.id}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
                   aria-label={`View image ${idx + 1} of ${product.name}`}
-                  className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition sm:h-20 sm:w-20 ${
                     idx === activeImageIdx ? 'border-[#B77B78]' : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -223,12 +223,12 @@ export function ProductDetailClient({
           </div>
 
           {/* Add to Cart + Wishlist */}
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               disabled={adding || availableStock <= 0}
               onClick={handleAddToCart}
-              className="btn-luxury-rose flex-1 !py-3.5 !text-sm disabled:opacity-50"
+              className="btn-luxury-rose w-full flex-1 !py-3.5 !text-sm disabled:opacity-50 sm:w-auto"
             >
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
               {availableStock <= 0 ? 'Out of Stock' : adding ? 'Adding to Bag...' : 'Add to Cart'}
@@ -237,7 +237,7 @@ export function ProductDetailClient({
               type="button"
               onClick={() => toggleWishlist(product.id)}
               aria-pressed={isSaved}
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#DFC4C3] bg-white px-5 text-sm font-semibold text-[#292020] transition hover:border-[#B77B78] hover:bg-[#FBF0F0]"
+              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#DFC4C3] bg-white px-5 text-sm font-semibold text-[#292020] transition hover:border-[#B77B78] hover:bg-[#FBF0F0] sm:w-auto"
             >
               <Heart
                 className={`h-4 w-4 ${isSaved ? 'fill-[#B77B78] text-[#B77B78]' : ''}`}

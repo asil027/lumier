@@ -1,7 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Category, HomepageContent, OpeningHour, StoreSettings } from '@/lib/types';
+import { subscribeCatalogChanged } from '@/lib/live-sync';
 import { StoreProvider } from './StoreContext';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
@@ -19,6 +21,14 @@ export function StorefrontShell({
   categories: Category[];
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+
+  useEffect(() => {
+    return subscribeCatalogChanged(() => {
+      router.refresh();
+    }, 0);
+  }, [router]);
+
   return (
     <StoreProvider>
       <div className="flex min-h-dvh flex-col">

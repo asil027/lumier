@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CheckCircle2, CreditCard, Lock, Truck } from 'lucide-react';
 import type { StoreSettings } from '@/lib/types';
 import { formatPKR } from '@/lib/format';
+import { notifyCatalogChanged } from '@/lib/live-sync';
 import { useStore } from '@/components/StoreContext';
 
 interface ConfirmedOrder {
@@ -90,6 +91,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
       }
       setConfirmed(data.order);
       await refreshCart();
+      notifyCatalogChanged();
       showToast(`Order ${data.order.order_number} confirmed!`);
     } catch {
       setError('Network error submitting order.');
@@ -203,7 +205,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="font-serif-luxury text-3xl font-semibold text-[#292020] sm:text-4xl">
         Checkout
       </h1>
@@ -211,7 +213,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
         Nationwide Pakistan shipping with Cash on Delivery & secure online payment options.
       </p>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-12">
         <form onSubmit={handleSubmit} className="space-y-6 lg:col-span-7">
           {error && (
             <div role="alert" className="rounded-xl border border-[#FDA29B] bg-[#FEF3F2] px-4 py-3 text-sm text-[#B42318]">
@@ -219,7 +221,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
             </div>
           )}
 
-          <div className="rounded-3xl border border-[#F1DFDF] bg-white p-6 shadow-xs">
+          <div className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6">
             <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
               Customer & Shipping Information
             </h2>
@@ -328,7 +330,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
             </div>
           </div>
 
-          <fieldset className="rounded-3xl border border-[#F1DFDF] bg-white p-6 shadow-xs">
+          <fieldset className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6">
             <legend className="px-2 font-serif-luxury text-2xl font-semibold text-[#292020]">
               Payment Method
             </legend>
@@ -430,7 +432,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
           </button>
         </form>
 
-        <aside className="rounded-3xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-5 lg:self-start">
+        <aside className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6 lg:col-span-5 lg:self-start">
           <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
             In Your Beauty Bag
           </h2>

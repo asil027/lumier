@@ -1,7 +1,10 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getAuthenticatedAdmin, verifySameOriginMutation } from '@/lib/auth';
 import { getOrdersAdmin } from '@/lib/queries';
+
+export const dynamic = 'force-dynamic';
 
 const VALID_STATUSES = new Set(['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled']);
 
@@ -10,7 +13,10 @@ export async function GET(req: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const status = new URL(req.url).searchParams.get('status') || undefined;
-  return NextResponse.json({ orders: getOrdersAdmin(status) });
+  return NextResponse.json(
+    { orders: getOrdersAdmin(status) },
+    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }
 
 export async function PATCH(req: NextRequest) {
@@ -39,5 +45,7 @@ export async function PATCH(req: NextRequest) {
   } else {
     db.prepare(`UPDATE orders SET status = ?, updated_at = ? WHERE id = ?`).run(status, now, orderId);
   }
+  revalidatePath('/admin');
+  revalidatePath('/account');
   return NextResponse.json({ orders: getOrdersAdmin() });
 }

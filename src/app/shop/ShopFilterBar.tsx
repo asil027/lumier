@@ -50,8 +50,8 @@ export function ShopFilterBar({
   };
 
   return (
-    <search>
-      <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2">
+    <search className="w-full lg:w-auto">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-2 min-[460px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
         <label htmlFor="shop-search" className="visually-hidden">
           Filter products by keyword
         </label>
@@ -62,21 +62,21 @@ export function ShopFilterBar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search shades or formulas..."
-          className="luxury-input !min-h-[40px] !w-52 !rounded-full !text-sm"
+          className="luxury-input min-[460px]:col-span-2 !min-h-[42px] w-full !rounded-full !text-sm sm:w-52 md:w-56"
         />
         <select
           name="sort"
           value={sort}
           onChange={(e) => handleSortChange(e.target.value)}
           aria-label="Sort products"
-          className="luxury-select !min-h-[40px] !w-auto !rounded-full !text-sm"
+          className="luxury-select !min-h-[42px] w-full !rounded-full !text-sm sm:w-auto"
         >
           <option value="featured">Featured</option>
           <option value="price_asc">Price: Low to High</option>
           <option value="price_desc">Price: High to Low</option>
           <option value="rating">Highest Rated</option>
         </select>
-        <button type="submit" className="btn-luxury-dark !min-h-[40px] !px-4 !text-xs">
+        <button type="submit" className="btn-luxury-dark !min-h-[42px] w-full !px-5 !text-xs sm:w-auto">
           Apply
         </button>
       </form>

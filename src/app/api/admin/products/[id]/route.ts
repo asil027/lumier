@@ -2,8 +2,10 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getAuthenticatedAdmin, verifySameOriginMutation } from '@/lib/auth';
-import { getProducts } from '@/lib/queries';
+import { getAllCategoriesAdmin, getProducts } from '@/lib/queries';
 import { slugify } from '@/lib/format';
+
+export const dynamic = 'force-dynamic';
 
 export async function PATCH(
   req: NextRequest,
@@ -116,10 +118,15 @@ export async function PATCH(
       }
     }
 
-    const updated = getProducts({ includeUnpublished: true }).find((p) => p.id === productId);
+    const products = getProducts({ includeUnpublished: true });
+    const updated = products.find((p) => p.id === productId);
+    revalidatePath('/');
     revalidatePath('/', 'layout');
     revalidatePath('/shop');
-    return NextResponse.json({ product: updated });
+    revalidatePath('/admin');
+    revalidatePath(`/product/${String(existing.slug)}`);
+    revalidatePath(`/product/${nextSlug}`);
+    return NextResponse.json({ product: updated, products, categories: getAllCategoriesAdmin() });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unable to update product' },
@@ -147,8 +154,20 @@ export async function DELETE(
   }
 
   const db = getDb();
+  const existing = db.prepare(`SELECT slug FROM products WHERE id = ?`).get(productId) as
+    | { slug: string }
+    | undefined;
   db.prepare(`DELETE FROM products WHERE id = ?`).run(productId);
+  revalidatePath('/');
   revalidatePath('/', 'layout');
   revalidatePath('/shop');
-  return NextResponse.json({ ok: true });
+  revalidatePath('/admin');
+  if (existing?.slug) {
+    revalidatePath(`/product/${existing.slug}`);
+  }
+  return NextResponse.json({
+    ok: true,
+    products: getProducts({ includeUnpublished: true }),
+    categories: getAllCategoriesAdmin(),
+  });
 }

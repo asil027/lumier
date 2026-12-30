@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Lock, Star } from 'lucide-react';
 import type { Product } from '@/lib/types';
+import { notifyCatalogChanged } from '@/lib/live-sync';
 
 export function ReviewsClient({
   products,
@@ -48,6 +49,7 @@ export function ReviewsClient({
         return;
       }
       setSubmitted(true);
+      notifyCatalogChanged();
     } catch {
       setError('Network error submitting feedback.');
     } finally {

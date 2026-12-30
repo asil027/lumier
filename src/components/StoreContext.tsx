@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { CartItem, Product } from '@/lib/types';
+import { subscribeCatalogChanged } from '@/lib/live-sync';
 
 interface StoreContextValue {
   cartItems: CartItem[];
@@ -66,6 +67,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refreshCart();
     refreshWishlist();
+    return subscribeCatalogChanged(() => {
+      refreshCart();
+      refreshWishlist();
+    }, 0);
   }, [refreshCart, refreshWishlist]);
 
   const addToCart = useCallback(

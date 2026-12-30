@@ -39,45 +39,47 @@ export function CartClient({ settings }: { settings: StoreSettings }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <h1 className="font-serif-luxury text-3xl font-semibold text-[#292020] sm:text-4xl">
         Shopping Bag
       </h1>
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
+      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           {cartItems.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col gap-4 rounded-2xl border border-[#F1DFDF] bg-white p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3.5 rounded-2xl border border-[#F1DFDF] bg-white p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4"
             >
-              <img
-                src={item.image_url}
-                alt={item.product_name}
-                className="h-24 w-24 shrink-0 rounded-xl border border-[#F1DFDF] bg-[#FBF0F0] object-cover"
-              />
-              <div className="flex-1">
-                <Link
-                  href={`/product/${item.product_slug}`}
-                  className="font-serif-luxury text-xl font-semibold text-[#292020] hover:text-[#965C59]"
-                >
-                  {item.product_name}
-                </Link>
-                {item.shade_name && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6B5757]">
-                    {item.hex_color && (
-                      <span
-                        className="inline-block h-3.5 w-3.5 rounded-full border border-black/15"
-                        style={{ backgroundColor: item.hex_color }}
-                      />
-                    )}
-                    Shade: {item.shade_name}
+              <div className="flex items-start gap-3.5 sm:flex-1 sm:items-center">
+                <img
+                  src={item.image_url}
+                  alt={item.product_name}
+                  className="h-20 w-20 shrink-0 rounded-xl border border-[#F1DFDF] bg-[#FBF0F0] object-cover sm:h-24 sm:w-24"
+                />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/product/${item.product_slug}`}
+                    className="font-serif-luxury text-lg font-semibold text-[#292020] hover:text-[#965C59] sm:text-xl"
+                  >
+                    {item.product_name}
+                  </Link>
+                  {item.shade_name && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-[#6B5757]">
+                      {item.hex_color && (
+                        <span
+                          className="inline-block h-3.5 w-3.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: item.hex_color }}
+                        />
+                      )}
+                      Shade: {item.shade_name}
+                    </p>
+                  )}
+                  <p className="mt-1 text-sm font-medium text-[#965C59]">
+                    {formatPKR(item.unit_price_pkr, settings.currency_symbol)} each
                   </p>
-                )}
-                <p className="mt-1 text-sm font-medium text-[#965C59]">
-                  {formatPKR(item.unit_price_pkr, settings.currency_symbol)} each
-                </p>
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-4 sm:justify-end">
+              <div className="flex items-center justify-between gap-3 border-t border-[#F7EAEA] pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
                 <div className="inline-flex items-center rounded-full border border-[#DFC4C3] bg-[#FFF9F5]">
                   <button
                     type="button"
@@ -97,7 +99,7 @@ export function CartClient({ settings }: { settings: StoreSettings }) {
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <p className="min-w-24 text-right font-bold text-[#292020]">
+                <p className="min-w-20 text-right font-bold text-[#292020] sm:min-w-24">
                   {formatPKR(item.unit_price_pkr * item.quantity, settings.currency_symbol)}
                 </p>
                 <button

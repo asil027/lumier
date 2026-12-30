@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Eye, EyeOff, LogOut, Package, User } from 'lucide-react';
 import type { Order, StoreSettings } from '@/lib/types';
 import { formatDatePKT, formatPKR } from '@/lib/format';
+import { notifyCatalogChanged } from '@/lib/live-sync';
 import { useStore } from '@/components/StoreContext';
 
 interface CustomerProfile {
@@ -71,6 +72,7 @@ export function AccountClient({ settings }: { settings: StoreSettings }) {
       await loadAccount();
       await refreshCart();
       await refreshWishlist();
+      notifyCatalogChanged();
       showToast(mode === 'register' ? 'Welcome to Lumière Makeup!' : 'Signed in successfully.');
     } catch {
       setError('Network error.');

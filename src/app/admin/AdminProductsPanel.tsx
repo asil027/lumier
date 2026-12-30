@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Edit3, FolderPlus, ImagePlus, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { Category, Product } from '@/lib/types';
 import { formatPKR } from '@/lib/format';
+import { notifyCatalogChanged } from '@/lib/live-sync';
 
 interface VariantDraft {
   shade_name: string;
@@ -22,14 +24,18 @@ export function AdminProductsPanel({
   products: Product[];
   categories: Category[];
   currencySymbol: string;
-  onProductsChange: (next: Product[]) => void;
+  onProductsChange: (next: Product[], nextCategories?: Category[]) => void;
   onCategoriesChange: (next: Category[]) => void;
   notify: (msg: string) => void;
 }) {
+  const router = useRouter();
   const [subTab, setSubTab] = useState<'products' | 'categories'>('products');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [confirmDeleteProd, setConfirmDeleteProd] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
 
   // Product form fields
   const [name, setName] = useState('');
@@ -181,9 +187,12 @@ export function AdminProductsPanel({
         return;
       }
 
-      const listRes = await fetch('/api/admin/products', { cache: 'no-store' });
-      const listData = await listRes.json();
-      onProductsChange(listData.products || []);
+      onProductsChange(
+        Array.isArray(data.products) ? data.products : products,
+        Array.isArray(data.categories) ? data.categories : undefined
+      );
+      notifyCatalogChanged();
+      router.refresh();
       notify(editingProduct ? 'Product updated everywhere.' : 'New product published to storefront.');
       closeModal();
     } finally {
@@ -191,12 +200,43 @@ export function AdminProductsPanel({
     }
   };
 
-  const handleDeleteProduct = async (id: number, prodName: string) => {
-    if (!window.confirm(`Delete "${prodName}" permanently?`)) return;
-    const res = await fetch(`/api/admin/products/${id}`, { method: 'DELETE' });
-    if (res.ok) {
-      onProductsChange(products.filter((p) => p.id !== id));
-      notify(`Deleted ${prodName}.`);
+  const requestDeleteProduct = (prod: Product) => {
+    setConfirmDeleteProd(prod);
+    deleteDialogRef.current?.showModal();
+  };
+
+  const closeDeleteDialog = () => {
+    setConfirmDeleteProd(null);
+    deleteDialogRef.current?.close();
+  };
+
+  const handleConfirmDeleteProduct = async () => {
+    if (!confirmDeleteProd) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/products/${confirmDeleteProd.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        notify('Admin session expired. Please sign in again.');
+        router.push('/admin/login');
+        return;
+      }
+      if (!res.ok) {
+        notify(data.error || `Could not delete ${confirmDeleteProd.name}.`);
+        return;
+      }
+      onProductsChange(
+        Array.isArray(data.products)
+          ? data.products
+          : products.filter((p) => p.id !== confirmDeleteProd.id),
+        Array.isArray(data.categories) ? data.categories : undefined
+      );
+      notifyCatalogChanged();
+      router.refresh();
+      notify(`Deleted ${confirmDeleteProd.name}.`);
+      closeDeleteDialog();
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -206,11 +246,20 @@ export function AdminProductsPanel({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ is_published: p.is_published === 1 ? false : true }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      onProductsChange(products.map((item) => (item.id === p.id ? data.product : item)));
-      notify(p.is_published === 1 ? 'Product hidden from storefront.' : 'Product published live.');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      notify(data.error || 'Could not update product visibility.');
+      return;
     }
+    onProductsChange(
+      Array.isArray(data.products)
+        ? data.products
+        : products.map((item) => (item.id === p.id ? data.product : item)),
+      Array.isArray(data.categories) ? data.categories : undefined
+    );
+    notifyCatalogChanged();
+    router.refresh();
+    notify(p.is_published === 1 ? 'Product hidden from storefront.' : 'Product published live.');
   };
 
   const handleSaveCategory = async (e: React.FormEvent) => {
@@ -239,6 +288,8 @@ export function AdminProductsPanel({
     setCatImage('/images/products/foundation.jpg');
     setCatOrder('1');
     setCatActive(true);
+    notifyCatalogChanged();
+    router.refresh();
     notify('Categories updated on storefront.');
   };
 
@@ -250,6 +301,8 @@ export function AdminProductsPanel({
       return;
     }
     onCategoriesChange(data.categories || []);
+    notifyCatalogChanged();
+    router.refresh();
     notify('Category deleted.');
   };
 
@@ -288,6 +341,7 @@ export function AdminProductsPanel({
       {subTab === 'products' ? (
         <div className="table-wrapper" tabIndex={0} role="region" aria-label="Products management table">
           <table className="responsive-admin-table">
+            <caption className="visually-hidden">Products catalog management</caption>
             <thead>
               <tr>
                 <th scope="col">Product</th>
@@ -368,7 +422,7 @@ export function AdminProductsPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteProduct(p.id, p.name)}
+                        onClick={() => requestDeleteProduct(p)}
                         aria-label={`Delete ${p.name}`}
                         className="inline-flex items-center gap-1 rounded-full border border-[#FAD4D2] px-3 py-1.5 text-xs font-semibold text-[#B42318] hover:bg-[#FEF3F2]"
                       >
@@ -386,7 +440,7 @@ export function AdminProductsPanel({
         <div className="grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSaveCategory}
-            className="space-y-4 rounded-2xl border border-[#EEDBDB] bg-white p-6 lg:col-span-5 lg:self-start"
+            className="space-y-4 rounded-2xl border border-[#EEDBDB] bg-white p-4 sm:p-6 lg:col-span-5 lg:self-start"
           >
             <h2 className="flex items-center gap-2 font-serif-luxury text-xl font-semibold">
               <FolderPlus className="h-5 w-5 text-[#965C59]" aria-hidden="true" />
@@ -421,7 +475,7 @@ export function AdminProductsPanel({
               <label htmlFor="cat-img" className="mb-1 block text-xs font-semibold text-[#5D4B4B]">
                 Category Image URL or Upload
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   id="cat-img"
                   type="text"
@@ -429,7 +483,7 @@ export function AdminProductsPanel({
                   onChange={(e) => setCatImage(e.target.value)}
                   className="luxury-input flex-1"
                 />
-                <label className="btn-luxury-rose cursor-pointer whitespace-nowrap">
+                <label className="btn-luxury-rose cursor-pointer justify-center whitespace-nowrap">
                   <Upload className="h-4 w-4" aria-hidden="true" />
                   <span>Upload</span>
                   <input
@@ -539,11 +593,12 @@ export function AdminProductsPanel({
       <dialog
         ref={dialogRef}
         aria-labelledby="prod-modal-title"
+        closedby="any"
         onClose={closeModal}
         className="w-full max-w-2xl"
       >
         {modalOpen && (
-          <form onSubmit={handleSaveProduct} className="max-h-[86dvh] overflow-y-auto p-6">
+          <form onSubmit={handleSaveProduct} className="max-h-[86dvh] overflow-y-auto p-4 sm:p-6">
             <div className="flex items-center justify-between border-b border-[#F1DFDF] pb-4">
               <h1 id="prod-modal-title" className="font-serif-luxury text-2xl font-semibold">
                 {editingProduct ? `Edit: ${editingProduct.name}` : 'Add New Cosmetic Product'}
@@ -725,13 +780,13 @@ export function AdminProductsPanel({
                   </label>
                 </div>
 
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
                     value={imageUrlInput}
                     onChange={(e) => setImageUrlInput(e.target.value)}
                     placeholder="Or paste image URL..."
-                    className="luxury-input !min-h-[38px] flex-1 !text-xs"
+                    className="luxury-input !min-h-[40px] flex-1 !text-xs"
                   />
                   <button
                     type="button"
@@ -741,7 +796,7 @@ export function AdminProductsPanel({
                         setImageUrlInput('');
                       }
                     }}
-                    className="rounded-full border border-[#DFC4C3] bg-white px-4 text-xs font-semibold"
+                    className="min-h-[40px] rounded-full border border-[#DFC4C3] bg-white px-4 text-xs font-semibold"
                   >
                     Add URL
                   </button>
@@ -810,7 +865,7 @@ export function AdminProductsPanel({
                           )
                         }
                         placeholder="Shade name"
-                        className="luxury-input !min-h-[40px] flex-1 !text-xs"
+                        className="luxury-input !min-h-[40px] min-w-[120px] flex-1 !text-xs"
                       />
                       <input
                         type="number"
@@ -853,6 +908,44 @@ export function AdminProductsPanel({
               </button>
             </div>
           </form>
+        )}
+      </dialog>
+
+      {/* Delete Confirmation Modal */}
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="confirm-del-prod-title"
+        closedby="any"
+        onClose={() => setConfirmDeleteProd(null)}
+        className="w-full max-w-md"
+      >
+        {confirmDeleteProd && (
+          <div className="p-6">
+            <h1 id="confirm-del-prod-title" className="font-serif-luxury text-2xl font-semibold text-[#292020]">
+              Delete Product?
+            </h1>
+            <p className="mt-2 text-sm text-[#5D4B4B]">
+              Permanently remove <strong>{confirmDeleteProd.name}</strong> from the store catalog, admin dashboard, and storefront homepage?
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={closeDeleteDialog}
+                className="rounded-full border border-[#DFC4C3] px-5 py-2.5 text-sm font-semibold text-[#292020] hover:bg-[#FBF0F0]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDeleteProduct}
+                className="rounded-full bg-[#B42318] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#912018] disabled:opacity-60"
+              >
+                {deleting ? 'Deleting...' : 'Delete Permanently'}
+              </button>
+            </div>
+          </div>
         )}
       </dialog>
     </div>

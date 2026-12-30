@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { ensureSeeded } from '@/lib/seed';
@@ -12,6 +13,8 @@ import {
   verifySameOriginMutation,
 } from '@/lib/auth';
 import { getCustomerOrders } from '@/lib/queries';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   ensureSeeded();
@@ -57,18 +60,34 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      const exists = db.prepare(`SELECT id FROM customers WHERE email = ?`).get(email) as { id: number } | undefined;
-      if (exists) {
+      const exists = db
+        .prepare(`SELECT id, password_hash, default_address, default_city FROM customers WHERE LOWER(email) = LOWER(?)`)
+        .get(email) as
+        | { id: number; password_hash: string; default_address: string; default_city: string }
+        | undefined;
+      if (exists && exists.password_hash !== '') {
         return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
       }
       const now = new Date().toISOString();
-      const info = db
-        .prepare(
-          `INSERT INTO customers (full_name, email, phone, password_hash, default_address, default_city, created_at)
-           VALUES (?, ?, ?, ?, '', '', ?)`
-        )
-        .run(fullName, email, phone, hashPassword(password), now);
-      const customerId = Number(info.lastInsertRowid);
+      let customerId: number;
+      if (exists) {
+        customerId = exists.id;
+        db.prepare(
+          `UPDATE customers SET full_name = ?, phone = CASE WHEN ? != '' THEN ? ELSE phone END, password_hash = ? WHERE id = ?`
+        ).run(fullName, phone, phone, hashPassword(password), customerId);
+        db.prepare(
+          `UPDATE orders SET customer_id = ? WHERE LOWER(customer_email) = LOWER(?) AND customer_id IS NULL`
+        ).run(customerId, email);
+      } else {
+        const info = db
+          .prepare(
+            `INSERT INTO customers (full_name, email, phone, password_hash, default_address, default_city, created_at)
+             VALUES (?, ?, ?, ?, '', '', ?)`
+          )
+          .run(fullName, email, phone, hashPassword(password), now);
+        customerId = Number(info.lastInsertRowid);
+      }
+      revalidatePath('/admin');
       const { rawToken } = createSession('customer', customerId, 14);
       const res = NextResponse.json({
         customer: {
@@ -76,8 +95,8 @@ export async function POST(req: NextRequest) {
           full_name: fullName,
           email,
           phone,
-          default_address: '',
-          default_city: '',
+          default_address: exists?.default_address || '',
+          default_city: exists?.default_city || '',
         },
       });
       setAuthCookie(res, CUSTOMER_COOKIE_NAME, rawToken, 60 * 60 * 24 * 14, req);

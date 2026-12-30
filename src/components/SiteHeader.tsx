@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ChevronDown,
   Clock,
@@ -45,6 +46,7 @@ export function SiteHeader({
     removeFromCart,
   } = useStore();
 
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopMenuOpen, setShopMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,6 +54,10 @@ export function SiteHeader({
   const searchDialogRef = useRef<HTMLDialogElement>(null);
 
   const todayStatus = getStoreOpenStatus(openingHours);
+  const navLinkClass = (active: boolean) =>
+    `whitespace-nowrap py-1.5 transition hover:text-[#965C59] ${
+      active ? 'font-semibold text-[#965C59] underline decoration-[#B77B78] decoration-2 underline-offset-8' : ''
+    }`;
 
   useEffect(() => {
     const dlg = cartDialogRef.current;
@@ -78,17 +84,17 @@ export function SiteHeader({
 
       {/* A. Announcement Bar */}
       {homepage.announcement_enabled === 1 && (
-        <div className="border-b border-[#EEDBDB] bg-[#FBF0F0] px-4 py-2 text-xs text-[#292020]">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-1 text-center">
+        <div className="border-b border-[#EEDBDB] bg-[#FBF0F0] px-3 py-1.5 text-[11px] text-[#292020] sm:px-4 sm:py-2 sm:text-xs">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center">
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Truck className="h-3.5 w-3.5 text-[#965C59]" aria-hidden="true" />
-              {homepage.announcement_text}
+              <Truck className="h-3.5 w-3.5 shrink-0 text-[#965C59]" aria-hidden="true" />
+              <span>{homepage.announcement_text}</span>
             </span>
-            <span className="hidden text-[#C7A9A9] sm:inline" aria-hidden="true">
+            <span className="hidden text-[#C7A9A9] md:inline" aria-hidden="true">
               |
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[#5D4B4B]">
-              <Clock className="h-3.5 w-3.5 text-[#965C59]" aria-hidden="true" />
+            <span className="hidden items-center gap-1.5 text-[#5D4B4B] sm:inline-flex">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#965C59]" aria-hidden="true" />
               <span>
                 Open Today ({todayStatus.todayName}):{' '}
                 <strong>{todayStatus.scheduleLabel}</strong> (PKT)
@@ -100,7 +106,7 @@ export function SiteHeader({
 
       {/* B. Navigation Bar */}
       <header className="sticky top-0 z-40 border-b border-[#F1DFDF] bg-[#FFF9F5]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5">
           {/* Mobile menu toggle */}
           <button
             type="button"
@@ -108,25 +114,25 @@ export function SiteHeader({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label="Toggle navigation menu"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#EEDBDB] bg-white text-[#292020] lg:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#EEDBDB] bg-white text-[#292020] lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 text-center sm:text-left">
+          <Link href="/" className="flex min-w-0 items-center gap-2 text-center sm:text-left">
             {settings.logo_url ? (
               <img
                 src={settings.logo_url}
                 alt={settings.store_name}
-                className="h-9 w-auto object-contain"
+                className="h-8 w-auto object-contain sm:h-9"
               />
             ) : (
               <div className="flex flex-col leading-none">
-                <span className="font-serif-luxury text-xl font-semibold tracking-[0.16em] text-[#292020] sm:text-2xl">
+                <span className="font-serif-luxury text-lg font-semibold tracking-[0.14em] text-[#292020] sm:text-2xl sm:tracking-[0.16em]">
                   {settings.store_name.replace(/makeup/i, '').trim() || 'LUMIÈRE'}
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.34em] text-[#965C59]">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[#965C59] sm:text-[10px] sm:tracking-[0.34em]">
                   MAKEUP
                 </span>
               </div>
@@ -135,9 +141,13 @@ export function SiteHeader({
 
           {/* Primary Desktop Navigation (No admin link ever shown publicly) */}
           <nav aria-label="Primary" className="hidden lg:block">
-            <ul className="flex items-center gap-5 text-[13px] font-medium text-[#292020] xl:gap-6">
+            <ul className="flex items-center gap-4 text-[13px] font-medium text-[#292020] xl:gap-5">
               <li>
-                <Link href="/" className="py-1.5 transition hover:text-[#965C59]">
+                <Link
+                  href="/"
+                  aria-current={pathname === '/' ? 'page' : undefined}
+                  className={navLinkClass(pathname === '/')}
+                >
                   Home
                 </Link>
               </li>
@@ -146,8 +156,12 @@ export function SiteHeader({
                 onMouseEnter={() => setShopMenuOpen(true)}
                 onMouseLeave={() => setShopMenuOpen(false)}
               >
-                <div className="flex items-center gap-1">
-                  <Link href="/shop" className="py-1.5 transition hover:text-[#965C59]">
+                <div className="flex items-center gap-0.5">
+                  <Link
+                    href="/shop"
+                    aria-current={pathname === '/shop' ? 'page' : undefined}
+                    className={navLinkClass(pathname === '/shop')}
+                  >
                     Shop
                   </Link>
                   <button
@@ -155,7 +169,7 @@ export function SiteHeader({
                     onClick={() => setShopMenuOpen((v) => !v)}
                     aria-expanded={shopMenuOpen}
                     aria-label="Toggle Shop categories menu"
-                    className="rounded p-0.5 hover:text-[#965C59]"
+                    className="rounded p-1 hover:text-[#965C59]"
                   >
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -189,42 +203,54 @@ export function SiteHeader({
                 )}
               </li>
               <li>
-                <Link href="/shop?bestseller=1" className="py-1.5 transition hover:text-[#965C59]">
+                <Link href="/shop?bestseller=1" className={navLinkClass(false)}>
                   Best Sellers
                 </Link>
               </li>
               <li>
-                <Link href="/shop?newArrival=1" className="py-1.5 transition hover:text-[#965C59]">
+                <Link href="/shop?newArrival=1" className={navLinkClass(false)}>
                   New Arrivals
                 </Link>
               </li>
-              <li>
-                <Link href="/shop?category=face-makeup" className="py-1.5 transition hover:text-[#965C59]">
+              <li className="hidden xl:block">
+                <Link href="/shop?category=face-makeup" className={navLinkClass(false)}>
                   Face Makeup
                 </Link>
               </li>
-              <li>
-                <Link href="/shop?category=eye-makeup" className="py-1.5 transition hover:text-[#965C59]">
+              <li className="hidden xl:block">
+                <Link href="/shop?category=eye-makeup" className={navLinkClass(false)}>
                   Eye Makeup
                 </Link>
               </li>
-              <li>
-                <Link href="/shop?category=lipsticks" className="py-1.5 transition hover:text-[#965C59]">
+              <li className="hidden xl:block">
+                <Link href="/shop?category=lipsticks" className={navLinkClass(false)}>
                   Lips
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="py-1.5 transition hover:text-[#965C59]">
+                <Link
+                  href="/about"
+                  aria-current={pathname === '/about' ? 'page' : undefined}
+                  className={navLinkClass(pathname === '/about')}
+                >
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href="/reviews" className="py-1.5 transition hover:text-[#965C59]">
+                <Link
+                  href="/reviews"
+                  aria-current={pathname === '/reviews' ? 'page' : undefined}
+                  className={navLinkClass(pathname === '/reviews')}
+                >
                   Reviews
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="py-1.5 transition hover:text-[#965C59]">
+                <Link
+                  href="/contact"
+                  aria-current={pathname === '/contact' ? 'page' : undefined}
+                  className={navLinkClass(pathname === '/contact')}
+                >
                   Contact
                 </Link>
               </li>
@@ -232,7 +258,7 @@ export function SiteHeader({
           </nav>
 
           {/* Right Icon Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -267,7 +293,7 @@ export function SiteHeader({
               type="button"
               onClick={() => setCartDrawerOpen(true)}
               aria-label={`Shopping bag with ${cartCount} items`}
-              className="relative flex h-10 items-center gap-1.5 rounded-full border border-[#EEDBDB] bg-white px-3 text-sm font-semibold text-[#292020] shadow-xs transition hover:border-[#B77B78]"
+              className="relative flex h-10 items-center gap-1.5 rounded-full border border-[#EEDBDB] bg-white px-2.5 text-sm font-semibold text-[#292020] shadow-xs transition hover:border-[#B77B78] sm:px-3"
             >
               <ShoppingBag className="h-4 w-4 text-[#965C59]" aria-hidden="true" />
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#292020] px-1.5 text-[11px] font-bold text-white">
@@ -282,9 +308,9 @@ export function SiteHeader({
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile Navigation"
-            className="border-t border-[#F1DFDF] bg-white px-4 py-4 lg:hidden"
+            className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-[#F1DFDF] bg-white px-4 py-4 lg:hidden"
           >
-            <ul className="grid gap-1 text-sm font-medium">
+            <ul className="grid gap-1 text-sm font-medium sm:grid-cols-2">
               {[
                 { label: 'Home', href: '/' },
                 { label: 'Shop All', href: '/shop' },
@@ -296,18 +322,30 @@ export function SiteHeader({
                 { label: 'About Us', href: '/about' },
                 { label: 'Contact & Store Hours', href: '/contact' },
                 { label: 'Write a Review', href: '/reviews' },
-              ].map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block rounded-xl px-3 py-2.5 text-[#292020] hover:bg-[#FBF0F0]"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
+              ].map((link) => {
+                const isActive = pathname === link.href;
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex min-h-[44px] items-center rounded-xl px-3 py-2 text-[#292020] transition hover:bg-[#FBF0F0] ${
+                        isActive ? 'bg-[#FBF0F0] font-semibold text-[#965C59]' : ''
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FFF9F5] px-3 py-2.5 text-xs text-[#5D4B4B] sm:hidden">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#965C59]" aria-hidden="true" />
+              <span>
+                Open Today ({todayStatus.todayName}): <strong>{todayStatus.scheduleLabel}</strong> (PKT)
+              </span>
+            </div>
           </nav>
         )}
       </header>
@@ -388,10 +426,10 @@ export function SiteHeader({
         className="w-full max-w-lg"
       >
         <div className="flex max-h-[85dvh] flex-col">
-          <div className="flex items-center justify-between border-b border-[#F1DFDF] px-6 py-4">
+          <div className="flex items-center justify-between border-b border-[#F1DFDF] px-4 py-3.5 sm:px-6 sm:py-4">
             <div className="flex items-center gap-2">
               <ShoppingBag className="h-5 w-5 text-[#965C59]" aria-hidden="true" />
-              <h1 id="bag-dialog-title" className="font-serif-luxury text-2xl font-semibold">
+              <h1 id="bag-dialog-title" className="font-serif-luxury text-xl font-semibold sm:text-2xl">
                 Your Beauty Bag ({cartCount})
               </h1>
             </div>
@@ -406,7 +444,7 @@ export function SiteHeader({
           </div>
 
           {/* Free Shipping Progress */}
-          <div className="border-b border-[#F5E7E7] bg-[#FBF0F0] px-6 py-2.5 text-xs text-[#292020]">
+          <div className="border-b border-[#F5E7E7] bg-[#FBF0F0] px-4 py-2.5 text-xs text-[#292020] sm:px-6">
             {remainingForFree === 0 ? (
               <p className="flex items-center gap-1.5 font-medium text-[#7C4744]">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -421,7 +459,7 @@ export function SiteHeader({
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto px-6 py-4">
+          <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
             {cartItems.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="font-serif-luxury text-xl text-[#292020]">Your bag is empty</p>
@@ -439,11 +477,11 @@ export function SiteHeader({
             ) : (
               <ul className="divide-y divide-[#F5E7E7]">
                 {cartItems.map((item) => (
-                  <li key={item.id} className="flex gap-3.5 py-3.5">
+                  <li key={item.id} className="flex gap-3 py-3.5 sm:gap-3.5">
                     <img
                       src={item.image_url}
                       alt={item.product_name}
-                      className="h-20 w-20 shrink-0 rounded-xl border border-[#F1DFDF] bg-[#FBF0F0] object-cover"
+                      className="h-16 w-16 shrink-0 rounded-xl border border-[#F1DFDF] bg-[#FBF0F0] object-cover sm:h-20 sm:w-20"
                     />
                     <div className="flex flex-1 flex-col justify-between">
                       <div className="flex items-start justify-between gap-2">
@@ -511,7 +549,7 @@ export function SiteHeader({
           </div>
 
           {cartItems.length > 0 && (
-            <div className="border-t border-[#F1DFDF] bg-[#FFF9F5] px-6 py-4">
+            <div className="border-t border-[#F1DFDF] bg-[#FFF9F5] px-4 py-4 sm:px-6">
               <div className="flex items-center justify-between text-base font-semibold">
                 <span>Subtotal</span>
                 <span>{formatPKR(cartSubtotal, settings.currency_symbol)}</span>

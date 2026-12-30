@@ -201,6 +201,7 @@ export interface Customer {
   default_address: string;
   default_city: string;
   created_at: string;
+  is_guest?: number;
   order_count?: number;
   total_spent_pkr?: number;
 }

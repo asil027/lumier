@@ -671,5 +671,56 @@ export function ensureSeeded() {
     );
   }
 
+  backfillGuestOrderCustomers();
   globalThis.__lumiereSeeded = true;
+}
+
+/**
+ * Links any guest checkout orders (customer_id IS NULL) to a customer profile
+ * so every customer who places an order appears in the Admin Customers directory.
+ */
+export function backfillGuestOrderCustomers() {
+  const db = getDb();
+  const unlinked = db
+    .prepare(
+      `SELECT id, customer_name, customer_email, customer_phone, shipping_address, city, created_at
+       FROM orders
+       WHERE customer_id IS NULL AND TRIM(customer_email) != ''
+       ORDER BY id ASC`
+    )
+    .all() as Array<{
+      id: number;
+      customer_name: string;
+      customer_email: string;
+      customer_phone: string;
+      shipping_address: string;
+      city: string;
+      created_at: string;
+    }>;
+
+  for (const ord of unlinked) {
+    const email = ord.customer_email.trim().toLowerCase();
+    let existing = db
+      .prepare(`SELECT id FROM customers WHERE LOWER(email) = LOWER(?)`)
+      .get(email) as { id: number } | undefined;
+
+    if (!existing) {
+      const info = db
+        .prepare(
+          `INSERT INTO customers (full_name, email, phone, password_hash, default_address, default_city, created_at)
+           VALUES (?, ?, ?, '', ?, ?, ?)`
+        )
+        .run(
+          ord.customer_name.trim() || 'Guest Customer',
+          email,
+          ord.customer_phone.trim(),
+          ord.shipping_address.trim(),
+          ord.city.trim(),
+          ord.created_at || new Date().toISOString()
+        );
+      existing = { id: Number(info.lastInsertRowid) };
+    }
+
+    db.prepare(`UPDATE orders SET customer_id = ? WHERE id = ?`).run(existing.id, ord.id);
+  }
 }

@@ -25,7 +25,7 @@ export function VideoShowcase({ homepage }: { homepage: HomepageContent }) {
       aria-labelledby="video-showcase-heading"
       className="relative overflow-hidden bg-[#292020] text-[#FFF9F5]"
     >
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-16">
+      <div className="mx-auto grid max-w-7xl items-center gap-7 px-4 py-10 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:py-16">
         {/* Left Editorial Column */}
         <div className="lg:col-span-5">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5B4545] bg-[#362A2A] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F4D5D5]">
@@ -35,7 +35,7 @@ export function VideoShowcase({ homepage }: { homepage: HomepageContent }) {
 
           <h2
             id="video-showcase-heading"
-            className="mt-4 font-serif-luxury text-3xl font-semibold leading-tight text-white sm:text-4xl lg:text-[2.75rem]"
+            className="mt-4 font-serif-luxury text-[clamp(1.75rem,1.25rem+2vw,2.75rem)] font-semibold leading-tight text-white"
           >
             {homepage.video_heading}
           </h2>
@@ -45,7 +45,7 @@ export function VideoShowcase({ homepage }: { homepage: HomepageContent }) {
           </p>
 
           {homepage.video_highlights.length > 0 && (
-            <ul className="mt-6 space-y-2.5 text-sm text-[#F4D5D5]">
+            <ul className="mt-5 space-y-2 text-sm text-[#F4D5D5] sm:mt-6 sm:space-y-2.5">
               {homepage.video_highlights.map((step, idx) => (
                 <li key={idx} className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#E9B7B8]" aria-hidden="true" />
@@ -59,7 +59,7 @@ export function VideoShowcase({ homepage }: { homepage: HomepageContent }) {
             <button
               type="button"
               onClick={handleStart}
-              className="mt-7 inline-flex min-h-[46px] items-center gap-2.5 rounded-full bg-[#E9B7B8] px-6 py-3 text-sm font-semibold text-[#292020] shadow-lg transition hover:bg-[#F4D5D5]"
+              className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full bg-[#E9B7B8] px-6 py-3 text-sm font-semibold text-[#292020] shadow-lg transition hover:bg-[#F4D5D5] sm:mt-7 sm:w-auto"
             >
               <Play className="h-4 w-4 fill-[#292020]" aria-hidden="true" />
               Watch Full Application

@@ -15,12 +15,12 @@ export default function ContactPage() {
       openingHours={openingHours}
       categories={categories}
     >
-      <section className="border-b border-[#F1DFDF] bg-gradient-to-b from-[#FBF0F0] to-[#FFF9F5] px-4 py-12 sm:px-6">
+      <section className="border-b border-[#F1DFDF] bg-gradient-to-b from-[#FBF0F0] to-[#FFF9F5] px-4 py-9 sm:px-6 sm:py-12">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#965C59]">
             Beauty Concierge & Boutique
           </p>
-          <h1 className="mt-2 font-serif-luxury text-4xl font-semibold text-[#292020]">
+          <h1 className="mt-2 font-serif-luxury text-3xl font-semibold text-[#292020] sm:text-4xl">
             Contact {settings.store_name}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[#6B5757]">
@@ -30,9 +30,9 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-12">
+      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-9 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-3xl border border-[#F1DFDF] bg-white p-7 shadow-xs">
+          <div className="rounded-2xl border border-[#F1DFDF] bg-white p-5 shadow-xs sm:rounded-3xl sm:p-7">
             <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
               Store Address & Direct Channels
             </h2>
@@ -91,7 +91,7 @@ export default function ContactPage() {
         </div>
 
         <div className="lg:col-span-6">
-          <div className="rounded-3xl border border-[#F1DFDF] bg-white p-7 shadow-xs">
+          <div className="rounded-2xl border border-[#F1DFDF] bg-white p-5 shadow-xs sm:rounded-3xl sm:p-7">
             <div className="flex items-center gap-2.5">
               <Clock className="h-5 w-5 text-[#965C59]" aria-hidden="true" />
               <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">

@@ -239,7 +239,7 @@ export function verifySameOriginMutation(req: NextRequest): boolean {
   }
   const origin = req.headers.get('origin');
   if (origin) {
-    const host = req.headers.get('host');
+    const host = req.headers.get('x-forwarded-host')?.split(',')[0].trim() || req.headers.get('host');
     try {
       const originHost = new URL(origin).host;
       if (host && originHost !== host) return false;

@@ -4,10 +4,15 @@ import { getWishlistProducts } from '@/lib/queries';
 import { resolveWishlistOwnerKey, attachGuestCookie } from '@/lib/cart-server';
 import { GUEST_TOKEN_COOKIE, verifySameOriginMutation } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const { ownerKey } = await resolveWishlistOwnerKey(false);
   const items = ownerKey ? getWishlistProducts(ownerKey) : [];
-  return NextResponse.json({ items });
+  return NextResponse.json(
+    { items },
+    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }
 
 export async function POST(req: NextRequest) {

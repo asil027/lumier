@@ -2,8 +2,10 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getAuthenticatedAdmin, verifySameOriginMutation } from '@/lib/auth';
-import { getProducts } from '@/lib/queries';
+import { getAllCategoriesAdmin, getProducts } from '@/lib/queries';
 import { slugify } from '@/lib/format';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
@@ -11,7 +13,10 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const products = getProducts({ includeUnpublished: true });
-  return NextResponse.json({ products });
+  return NextResponse.json(
+    { products },
+    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -112,10 +117,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const created = getProducts({ includeUnpublished: true }).find((p) => p.id === productId);
+    const products = getProducts({ includeUnpublished: true });
+    const created = products.find((p) => p.id === productId);
+    revalidatePath('/');
     revalidatePath('/', 'layout');
     revalidatePath('/shop');
-    return NextResponse.json({ product: created }, { status: 201 });
+    revalidatePath('/admin');
+    if (created?.slug) revalidatePath(`/product/${created.slug}`);
+    return NextResponse.json(
+      { product: created, products, categories: getAllCategoriesAdmin() },
+      { status: 201 }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unable to create product' },

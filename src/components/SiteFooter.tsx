@@ -24,7 +24,7 @@ export function SiteFooter({
 
   return (
     <footer className="mt-auto border-t border-[#EEDBDB] bg-[#292020] text-[#FFF9F5]">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-14 md:grid-cols-2 lg:grid-cols-4">
         {/* Brand Info */}
         <div>
           <div className="flex flex-col leading-none">
@@ -201,7 +201,7 @@ export function SiteFooter({
         </div>
       </div>
 
-      <div className="border-t border-[#3A2E2E] px-4 py-5 text-center text-xs text-[#C7B3B3]">
+      <div className="border-t border-[#3A2E2E] px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] text-center text-xs text-[#C7B3B3]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 sm:flex-row">
           <p>
             © {new Date().getFullYear()} {settings.store_name}. All rights reserved.

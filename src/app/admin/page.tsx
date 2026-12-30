@@ -20,7 +20,7 @@ export default async function AdminPage() {
   }
 
   const { settings, openingHours, homepage } = getStoreBundle();
-  const overview = getAdminDashboardStats();
+  const overview = getAdminDashboardStats(admin.id);
   const products = getProducts({ includeUnpublished: true });
   const categories = getAllCategoriesAdmin();
   const orders = getOrdersAdmin();

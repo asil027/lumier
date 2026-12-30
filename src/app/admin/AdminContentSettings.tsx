@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Clock, Film, ImagePlus, Lock, Save, Store, Upload } from 'lucide-react';
 import type { HomepageContent, OpeningHour, StoreSettings } from '@/lib/types';
+import { notifyCatalogChanged } from '@/lib/live-sync';
 
 export function AdminHomepagePanel({
   initialHomepage,
@@ -13,6 +15,7 @@ export function AdminHomepagePanel({
   onUpdated: (next: HomepageContent) => void;
   notify: (msg: string) => void;
 }) {
+  const router = useRouter();
   const [hp, setHp] = useState<HomepageContent>(initialHomepage);
   const [highlightsText, setHighlightsText] = useState(
     initialHomepage.video_highlights.join('\n')
@@ -64,6 +67,8 @@ export function AdminHomepagePanel({
       }
       setHp(data.homepage);
       onUpdated(data.homepage);
+      notifyCatalogChanged();
+      router.refresh();
       notify('Homepage content updated live on storefront!');
     } finally {
       setSaving(false);
@@ -415,6 +420,7 @@ export function AdminSettingsPanel({
   onUpdated: (s: StoreSettings, h: OpeningHour[]) => void;
   notify: (msg: string) => void;
 }) {
+  const router = useRouter();
   const [settings, setSettings] = useState<StoreSettings>(initialSettings);
   const [hours, setHours] = useState<OpeningHour[]>(initialHours);
   const [newPassword, setNewPassword] = useState('');
@@ -442,6 +448,8 @@ export function AdminSettingsPanel({
       setHours(data.openingHours);
       setNewPassword('');
       onUpdated(data.settings, data.openingHours);
+      notifyCatalogChanged();
+      router.refresh();
       notify('Store settings & opening hours updated everywhere!');
     } finally {
       setSaving(false);

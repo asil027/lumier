@@ -1,8 +1,11 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCartItems, getStoreBundle } from '@/lib/queries';
 import { resolveCartId } from '@/lib/cart-server';
 import { getAuthenticatedCustomer, verifySameOriginMutation } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   if (!verifySameOriginMutation(req)) {
@@ -70,6 +73,30 @@ export async function POST(req: NextRequest) {
 
     db.exec('BEGIN IMMEDIATE');
     try {
+      let orderCustomerId: number | null = customer?.id ?? null;
+      if (!orderCustomerId) {
+        const existingCust = db
+          .prepare(`SELECT id, password_hash FROM customers WHERE LOWER(email) = LOWER(?)`)
+          .get(customerEmail) as { id: number; password_hash: string } | undefined;
+
+        if (existingCust) {
+          orderCustomerId = existingCust.id;
+          if (existingCust.password_hash === '') {
+            db.prepare(
+              `UPDATE customers SET full_name = ?, phone = ?, default_address = ?, default_city = ? WHERE id = ?`
+            ).run(customerName, customerPhone, shippingAddress, city, orderCustomerId);
+          }
+        } else {
+          const custInfo = db
+            .prepare(
+              `INSERT INTO customers (full_name, email, phone, password_hash, default_address, default_city, created_at)
+               VALUES (?, ?, ?, '', ?, ?, ?)`
+            )
+            .run(customerName, customerEmail, customerPhone, shippingAddress, city, now);
+          orderCustomerId = Number(custInfo.lastInsertRowid);
+        }
+      }
+
       const orderInfo = db
         .prepare(
           `INSERT INTO orders (
@@ -80,7 +107,7 @@ export async function POST(req: NextRequest) {
         )
         .run(
           orderNumber,
-          customer?.id ?? null,
+          orderCustomerId,
           customerName,
           customerEmail,
           customerPhone,
@@ -139,6 +166,8 @@ export async function POST(req: NextRequest) {
       }
 
       db.exec('COMMIT');
+      revalidatePath('/admin');
+      revalidatePath('/account');
 
       return NextResponse.json({
         order: {

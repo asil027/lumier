@@ -4,6 +4,8 @@ import { getDb } from '@/lib/db';
 import { getAuthenticatedAdmin, hashPassword, verifySameOriginMutation } from '@/lib/auth';
 import { getStoreBundle } from '@/lib/queries';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const admin = await getAuthenticatedAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -75,7 +77,9 @@ export async function PUT(req: NextRequest) {
   }
 
   const updated = getStoreBundle();
+  revalidatePath('/');
   revalidatePath('/', 'layout');
   revalidatePath('/contact');
+  revalidatePath('/admin');
   return NextResponse.json({ settings: updated.settings, openingHours: updated.openingHours });
 }

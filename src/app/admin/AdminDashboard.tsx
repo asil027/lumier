@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -12,6 +12,7 @@ import {
   Menu,
   MessageSquareHeart,
   Package,
+  RefreshCw,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -33,6 +34,7 @@ import type {
   StoreSettings,
 } from '@/lib/types';
 import { formatDatePKT, formatPKR } from '@/lib/format';
+import { notifyCatalogChanged, subscribeCatalogChanged } from '@/lib/live-sync';
 import { AdminProductsPanel } from './AdminProductsPanel';
 import { AdminHomepagePanel, AdminSettingsPanel } from './AdminContentSettings';
 
@@ -49,10 +51,13 @@ interface OverviewStats {
   totalOrders: number;
   totalRevenue: number;
   pendingOrders: number;
+  unseenOrders: number;
   totalProducts: number;
   totalCustomers: number;
   pendingReviews: number;
+  unseenReviews: number;
   salesSeries: SalesPoint[];
+  salesSeries30: SalesPoint[];
   recentOrders: Order[];
   recentReviews: Review[];
 }
@@ -123,7 +128,7 @@ export function AdminDashboard({
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [orderFilter, setOrderFilter] = useState<string>('All');
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
-  const [customers] = useState(initialCustomers);
+  const [customers, setCustomers] = useState<Array<Customer & { orders: Order[] }>>(initialCustomers);
   const [expandedCustomerId, setExpandedCustomerId] = useState<number | null>(null);
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [reviewFilter, setReviewFilter] = useState<string>('all');
@@ -131,14 +136,189 @@ export function AdminDashboard({
   const [settings, setSettings] = useState<StoreSettings>(initialSettings);
   const [hours, setHours] = useState<OpeningHour[]>(initialHours);
 
-  const notify = (msg: string) => {
+  const [salesRange, setSalesRange] = useState<'7d' | '30d'>(() => {
+    const has7d = initialOverview.salesSeries.some((p) => p.revenue > 0);
+    const has30d = (initialOverview.salesSeries30 || []).some((p) => p.revenue > 0);
+    return !has7d && has30d ? '30d' : '7d';
+  });
+  const [activePointIdx, setActivePointIdx] = useState<number | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedLabel, setLastSyncedLabel] = useState<string>('Live');
+  const [confirmDeleteProd, setConfirmDeleteProd] = useState<Product | null>(null);
+  const [deletingProd, setDeletingProd] = useState(false);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+
+  const tabRef = useRef<AdminTab>(tab);
+  const countsRef = useRef({
+    totalOrders: initialOverview.totalOrders,
+    totalCustomers: initialOverview.totalCustomers,
+    pendingReviews: initialOverview.pendingReviews,
+  });
+
+  const notify = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 3200);
+  }, []);
+
+  const markSectionSeen = useCallback(async (target: 'orders' | 'reviews') => {
+    setOverview((prev) => ({
+      ...prev,
+      unseenOrders: target === 'orders' ? 0 : prev.unseenOrders,
+      unseenReviews: target === 'reviews' ? 0 : prev.unseenReviews,
+    }));
+    try {
+      await fetch('/api/admin/overview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mark_seen', target }),
+      });
+    } catch {
+      // ignore transient network errors
+    }
+  }, []);
+
+  const syncDashboard = useCallback(
+    async (announceChanges = false) => {
+      setSyncing(true);
+      try {
+        const res = await fetch(`/api/admin/overview?sync=1&_ts=${Date.now()}`, { cache: 'no-store' });
+        if (res.status === 401) {
+          router.push('/admin/login');
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const nextUnseenOrders = tabRef.current === 'orders' ? 0 : data.unseenOrders;
+        const nextUnseenReviews = tabRef.current === 'reviews' ? 0 : data.unseenReviews;
+
+        if (tabRef.current === 'orders' && data.unseenOrders > 0) {
+          markSectionSeen('orders');
+        }
+        if (tabRef.current === 'reviews' && data.unseenReviews > 0) {
+          markSectionSeen('reviews');
+        }
+
+        setOverview({
+          totalOrders: data.totalOrders,
+          totalRevenue: data.totalRevenue,
+          pendingOrders: data.pendingOrders,
+          unseenOrders: nextUnseenOrders,
+          totalProducts: data.totalProducts,
+          totalCustomers: data.totalCustomers,
+          pendingReviews: data.pendingReviews,
+          unseenReviews: nextUnseenReviews,
+          salesSeries: data.salesSeries || [],
+          salesSeries30: data.salesSeries30 || [],
+          recentOrders: data.recentOrders || [],
+          recentReviews: data.recentReviews || [],
+        });
+
+        if (Array.isArray(data.orders)) setOrders(data.orders);
+        if (Array.isArray(data.customers)) setCustomers(data.customers);
+        if (Array.isArray(data.reviews)) setReviews(data.reviews);
+        if (Array.isArray(data.products)) setProducts(data.products);
+        if (Array.isArray(data.categories)) setCategories(data.categories);
+
+        if (announceChanges) {
+          const newOrdersCount = data.totalOrders - countsRef.current.totalOrders;
+          const newCustsCount = data.totalCustomers - countsRef.current.totalCustomers;
+          if (newOrdersCount > 0) {
+            notify(`New order received (${data.totalOrders} total orders).`);
+          } else if (newCustsCount > 0) {
+            notify(`New customer added (${data.totalCustomers} total customers).`);
+          }
+        }
+
+        countsRef.current = {
+          totalOrders: data.totalOrders,
+          totalCustomers: data.totalCustomers,
+          pendingReviews: data.pendingReviews,
+        };
+        setLastSyncedLabel(
+          new Intl.DateTimeFormat('en-PK', {
+            timeZone: 'Asia/Karachi',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }).format(new Date())
+        );
+      } catch {
+        // ignore transient network errors
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [markSectionSeen, notify]
+  );
+
+  const refreshOverview = useCallback(async () => {
+    await syncDashboard(false);
+  }, [syncDashboard]);
+
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+
+  useEffect(() => {
+    return subscribeCatalogChanged(() => {
+      syncDashboard(true);
+    }, 4000);
+  }, [syncDashboard]);
+
+  const openTab = (nextTab: AdminTab) => {
+    setTab(nextTab);
+    tabRef.current = nextTab;
+    setSidebarOpen(false);
+    if (nextTab === 'orders') {
+      markSectionSeen('orders');
+    } else if (nextTab === 'reviews') {
+      markSectionSeen('reviews');
+    }
+    syncDashboard(false);
   };
 
-  const refreshOverview = async () => {
-    const res = await fetch('/api/admin/overview', { cache: 'no-store' });
-    if (res.ok) setOverview(await res.json());
+  const requestSnapshotDelete = (prod: Product) => {
+    setConfirmDeleteProd(prod);
+    deleteDialogRef.current?.showModal();
+  };
+
+  const closeSnapshotDelete = () => {
+    setConfirmDeleteProd(null);
+    deleteDialogRef.current?.close();
+  };
+
+  const confirmSnapshotDelete = async () => {
+    if (!confirmDeleteProd) return;
+    setDeletingProd(true);
+    try {
+      const res = await fetch(`/api/admin/products/${confirmDeleteProd.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        notify('Admin session expired. Please sign in again.');
+        router.push('/admin/login');
+        return;
+      }
+      if (!res.ok) {
+        notify(data.error || `Could not delete ${confirmDeleteProd.name}.`);
+        return;
+      }
+      if (Array.isArray(data.products)) {
+        setProducts(data.products);
+      } else {
+        setProducts((prev) => prev.filter((p) => p.id !== confirmDeleteProd.id));
+      }
+      if (Array.isArray(data.categories)) {
+        setCategories(data.categories);
+      }
+      await syncDashboard(false);
+      notifyCatalogChanged();
+      router.refresh();
+      notify(`Deleted ${confirmDeleteProd.name}.`);
+      closeSnapshotDelete();
+    } finally {
+      setDeletingProd(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -161,6 +341,8 @@ export function AdminDashboard({
       const data = await res.json();
       setOrders(data.orders || []);
       await refreshOverview();
+      notifyCatalogChanged();
+      router.refresh();
       notify(`Order updated to ${status}.`);
     }
   };
@@ -175,6 +357,8 @@ export function AdminDashboard({
       const data = await res.json();
       setReviews(data.reviews || []);
       await refreshOverview();
+      notifyCatalogChanged();
+      router.refresh();
       notify(`Review ${status}.`);
     }
   };
@@ -185,6 +369,8 @@ export function AdminDashboard({
       const data = await res.json();
       setReviews(data.reviews || []);
       await refreshOverview();
+      notifyCatalogChanged();
+      router.refresh();
       notify('Review deleted permanently.');
     }
   };
@@ -192,31 +378,47 @@ export function AdminDashboard({
   const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'products', label: 'Products & Categories', icon: Package },
-    { id: 'orders', label: 'Orders', icon: ClipboardList, badge: overview.pendingOrders },
+    { id: 'orders', label: 'Orders', icon: ClipboardList, badge: overview.unseenOrders },
     { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart, badge: overview.pendingReviews },
+    { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart, badge: overview.unseenReviews },
     { id: 'homepage', label: 'Homepage CMS', icon: Sparkles },
     { id: 'settings', label: 'Store Settings', icon: Settings },
   ];
 
-  // Build SVG Sales Chart polyline points
-  const maxRev = Math.max(1000, ...overview.salesSeries.map((p) => p.revenue));
-  const chartW = 540;
-  const chartH = 160;
-  const padX = 24;
-  const padY = 18;
-  const points = overview.salesSeries.map((pt, idx) => {
+  // Build SVG Sales Chart points & bars
+  const activeSeries =
+    salesRange === '30d' && overview.salesSeries30?.length > 0
+      ? overview.salesSeries30
+      : overview.salesSeries;
+  const periodRevenue = activeSeries.reduce((sum, p) => sum + p.revenue, 0);
+  const periodOrders = activeSeries.reduce((sum, p) => sum + p.orders, 0);
+  const maxRaw = Math.max(0, ...activeSeries.map((p) => p.revenue));
+  const maxRev = maxRaw > 0 ? Math.ceil(maxRaw / 500) * 500 : 1000;
+  const chartW = 580;
+  const chartH = 175;
+  const padLeft = 64;
+  const padRight = 18;
+  const padTop = 18;
+  const padBottom = 14;
+  const plotW = chartW - padLeft - padRight;
+  const plotH = chartH - padTop - padBottom;
+
+  const points = activeSeries.map((pt, idx) => {
     const x =
-      padX +
-      (idx / Math.max(1, overview.salesSeries.length - 1)) * (chartW - padX * 2);
-    const y = chartH - padY - (pt.revenue / maxRev) * (chartH - padY * 2);
-    return { ...pt, x, y };
+      activeSeries.length <= 1
+        ? padLeft + plotW / 2
+        : padLeft + (idx / (activeSeries.length - 1)) * plotW;
+    const y = padTop + plotH - (pt.revenue / maxRev) * plotH;
+    return { ...pt, x, y, idx };
   });
+  const barWidth = Math.max(4, Math.min(26, Math.floor((plotW / Math.max(1, activeSeries.length)) * 0.48)));
   const polylinePts = points.map((p) => `${p.x},${p.y}`).join(' ');
   const areaPath =
     points.length > 0
-      ? `M ${points[0].x},${chartH - padY} L ${points.map((p) => `${p.x},${p.y}`).join(' L ')} L ${points[points.length - 1].x},${chartH - padY} Z`
+      ? `M ${points[0].x},${padTop + plotH} L ${points.map((p) => `${p.x},${p.y}`).join(' L ')} L ${points[points.length - 1].x},${padTop + plotH} Z`
       : '';
+  const activePoint =
+    activePointIdx !== null && points[activePointIdx] ? points[activePointIdx] : null;
 
   const filteredOrders =
     orderFilter === 'All' ? orders : orders.filter((o) => o.status === orderFilter);
@@ -269,10 +471,7 @@ export function AdminDashboard({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setTab(item.id);
-                  setSidebarOpen(false);
-                }}
+                onClick={() => openTab(item.id)}
                 className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
                   active
                     ? 'bg-[#B77B78] text-white shadow-sm'
@@ -315,59 +514,70 @@ export function AdminDashboard({
 
       {/* Main Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#F1DFDF] bg-white/95 px-4 py-3.5 backdrop-blur sm:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#F1DFDF] bg-white/95 px-3 py-3 backdrop-blur sm:gap-4 sm:px-8 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin menu"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#EEDBDB] lg:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#EEDBDB] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
+            <div className="min-w-0">
+              <h1 className="truncate font-serif-luxury text-xl font-semibold text-[#292020] sm:text-2xl">
                 {navItems.find((n) => n.id === tab)?.label}
               </h1>
-              <p className="text-xs text-[#6B5757]">
+              <p className="truncate text-[11px] text-[#6B5757] sm:text-xs">
                 Welcome back, {adminUser.name}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden rounded-full bg-[#FBF0F0] px-3.5 py-1.5 text-xs font-semibold text-[#965C59] sm:inline-block">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => syncDashboard(false)}
+              aria-label="Refresh dashboard data"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#EEDBDB] bg-[#FFF9F5] px-3 text-xs font-semibold text-[#5D4B4B] transition hover:border-[#B77B78] hover:bg-[#FBF0F0]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span className="hidden sm:inline">{lastSyncedLabel}</span>
+            </button>
+            <span className="hidden rounded-full bg-[#FBF0F0] px-3.5 py-1.5 text-xs font-semibold text-[#965C59] md:inline-block">
               {adminUser.email}
             </span>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8">
           {/* A. OVERVIEW */}
           {tab === 'overview' && (
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               {/* Top KPI Cards */}
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
                 {[
-                  { label: 'Total Orders', value: String(overview.totalOrders), icon: ShoppingBag },
-                  { label: 'Total Revenue', value: formatPKR(overview.totalRevenue, sym), icon: Sparkles },
-                  { label: 'Pending Orders', value: String(overview.pendingOrders), icon: ClipboardList },
-                  { label: 'Total Products', value: String(overview.totalProducts), icon: Package },
-                  { label: 'Total Customers', value: String(overview.totalCustomers), icon: Users },
+                  { label: 'Total Orders', value: String(overview.totalOrders), icon: ShoppingBag, spanMobile: false },
+                  { label: 'Pending Orders', value: String(overview.pendingOrders), icon: ClipboardList, spanMobile: false },
+                  { label: 'Total Revenue', value: formatPKR(overview.totalRevenue, sym), icon: Sparkles, spanMobile: true },
+                  { label: 'Total Products', value: String(overview.totalProducts), icon: Package, spanMobile: false },
+                  { label: 'Total Customers', value: String(overview.totalCustomers), icon: Users, spanMobile: false },
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="rounded-2xl border border-[#F1DFDF] bg-gradient-to-br from-white to-[#FBF0F0] p-5 shadow-xs"
+                    className={`rounded-2xl border border-[#F1DFDF] bg-gradient-to-br from-white to-[#FBF0F0] p-3.5 shadow-xs sm:p-5 ${
+                      kpi.spanMobile ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[#6B5757]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B5757] sm:text-xs">
                         {kpi.label}
                       </span>
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4D5D5] text-[#292020]">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F4D5D5] text-[#292020] sm:h-9 sm:w-9">
                         <kpi.icon className="h-4 w-4" aria-hidden="true" />
                       </div>
                     </div>
-                    <p className="mt-3 font-serif-luxury text-3xl font-semibold text-[#292020]">
+                    <p className="mt-2 font-serif-luxury text-2xl font-semibold text-[#292020] sm:mt-3 sm:text-3xl">
                       {kpi.value}
                     </p>
                   </div>
@@ -375,26 +585,66 @@ export function AdminDashboard({
               </div>
 
               {/* Sales Analytics & Recent Orders */}
-              <div className="grid gap-6 lg:grid-cols-12">
+              <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
                 <section
                   aria-labelledby="sales-chart-title"
-                  className="rounded-2xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-7"
+                  className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:p-6 lg:col-span-7"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h2 id="sales-chart-title" className="font-serif-luxury text-xl font-semibold">
-                        Sales Overview (Last 7 Days)
+                        Sales Overview ({salesRange === '7d' ? 'Last 7 Days' : 'Last 30 Days'})
                       </h2>
-                      <p className="text-xs text-[#6B5757]">Daily revenue in {settings.currency_code}</p>
+                      <p className="text-xs text-[#6B5757]">
+                        {activePoint ? (
+                          <span>
+                            <strong>{activePoint.dateKey}</strong>: {formatPKR(activePoint.revenue, sym)} ({activePoint.orders}{' '}
+                            {activePoint.orders === 1 ? 'order' : 'orders'})
+                          </span>
+                        ) : (
+                          <span>
+                            Period Total: <strong>{formatPKR(periodRevenue, sym)}</strong> • {periodOrders}{' '}
+                            {periodOrders === 1 ? 'order' : 'orders'} ({settings.currency_code})
+                          </span>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="inline-flex rounded-full border border-[#EEDBDB] bg-[#FFF9F5] p-0.5 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSalesRange('7d');
+                          setActivePointIdx(null);
+                        }}
+                        className={`rounded-full px-3 py-1 transition ${
+                          salesRange === '7d' ? 'bg-[#292020] text-white' : 'text-[#6B5757] hover:text-[#292020]'
+                        }`}
+                      >
+                        7 Days
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSalesRange('30d');
+                          setActivePointIdx(null);
+                        }}
+                        className={`rounded-full px-3 py-1 transition ${
+                          salesRange === '30d' ? 'bg-[#292020] text-white' : 'text-[#6B5757] hover:text-[#292020]'
+                        }`}
+                      >
+                        30 Days
+                      </button>
                     </div>
                   </div>
 
-                  <div className="mt-4 overflow-x-auto">
+                  <div className="mt-4">
                     <svg
                       role="img"
-                      aria-label="7-day sales revenue chart"
+                      aria-label={`${salesRange === '7d' ? '7-day' : '30-day'} sales revenue chart`}
                       viewBox={`0 0 ${chartW} ${chartH + 26}`}
-                      className="w-full min-w-[420px]"
+                      className="h-auto w-full"
+                      onMouseLeave={() => setActivePointIdx(null)}
                     >
                       <defs>
                         <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
@@ -402,38 +652,130 @@ export function AdminDashboard({
                           <stop offset="100%" stopColor="#FFF9F5" stopOpacity="0" />
                         </linearGradient>
                       </defs>
+
+                      {/* Y-axis gridlines & labels */}
+                      {[0, 0.5, 1].map((ratio) => {
+                        const yVal = padTop + plotH - ratio * plotH;
+                        const revVal = Math.round(maxRev * ratio);
+                        return (
+                          <g key={ratio}>
+                            <line
+                              x1={padLeft}
+                              y1={yVal}
+                              x2={chartW - padRight}
+                              y2={yVal}
+                              stroke="#F1DFDF"
+                              strokeDasharray={ratio === 0 ? undefined : '4 4'}
+                            />
+                            <text
+                              x={padLeft - 8}
+                              y={yVal + 4}
+                              textAnchor="end"
+                              fontSize="10"
+                              fill="#8D7878"
+                            >
+                              {formatPKR(revVal, sym)}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Daily bars */}
+                      {points.map((pt) => {
+                        const barH = (pt.revenue / maxRev) * plotH;
+                        return (
+                          <rect
+                            key={`bar-${pt.dateKey}`}
+                            x={pt.x - barWidth / 2}
+                            y={padTop + plotH - barH}
+                            width={barWidth}
+                            height={Math.max(0, barH)}
+                            rx={3}
+                            fill={pt.idx === activePointIdx ? '#965C59' : '#F4D5D5'}
+                            opacity={0.75}
+                          />
+                        );
+                      })}
+
                       {areaPath && <path d={areaPath} fill="url(#salesFill)" />}
                       {polylinePts && (
                         <polyline
                           fill="none"
                           stroke="#B77B78"
-                          strokeWidth="3"
+                          strokeWidth="2.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           points={polylinePts}
                         />
                       )}
-                      {points.map((pt) => (
-                        <g key={pt.dateKey}>
-                          <circle cx={pt.x} cy={pt.y} r="4.5" fill="#292020" stroke="#FFF9F5" strokeWidth="2" />
-                          <text
-                            x={pt.x}
-                            y={chartH + 14}
-                            textAnchor="middle"
-                            fontSize="11"
-                            fill="#6B5757"
+
+                      {points.map((pt) => {
+                        const showLabel =
+                          salesRange === '7d' ||
+                          pt.idx % 5 === 0 ||
+                          pt.idx === points.length - 1;
+                        return (
+                          <g
+                            key={pt.dateKey}
+                            tabIndex={0}
+                            role="button"
+                            aria-label={`${pt.dateKey}: ${formatPKR(pt.revenue, sym)}, ${pt.orders} orders`}
+                            onMouseEnter={() => setActivePointIdx(pt.idx)}
+                            onClick={() => setActivePointIdx((cur) => (cur === pt.idx ? null : pt.idx))}
+                            onFocus={() => setActivePointIdx(pt.idx)}
+                            onBlur={() => setActivePointIdx(null)}
+                            className="cursor-pointer outline-none"
                           >
-                            {pt.label}
-                          </text>
-                        </g>
-                      ))}
+                            <circle cx={pt.x} cy={pt.y} r="10" fill="transparent" />
+                            <circle
+                              cx={pt.x}
+                              cy={pt.y}
+                              r={pt.idx === activePointIdx ? 5.5 : 3.5}
+                              fill={pt.revenue > 0 ? '#292020' : '#B77B78'}
+                              stroke="#FFF9F5"
+                              strokeWidth="2"
+                            />
+                            {showLabel && (
+                              <text
+                                x={pt.x}
+                                y={chartH + 14}
+                                textAnchor="middle"
+                                fontSize="10.5"
+                                fill="#6B5757"
+                              >
+                                {pt.label}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
                     </svg>
+
+                    <table className="visually-hidden">
+                      <caption>Daily sales breakdown</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Date</th>
+                          <th scope="col">Orders</th>
+                          <th scope="col">Revenue</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {activeSeries.map((pt) => (
+                          <tr key={pt.dateKey}>
+                            <td>{pt.dateKey}</td>
+                            <td>{pt.orders}</td>
+                            <td>{formatPKR(pt.revenue, sym)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </section>
 
                 <section
                   aria-labelledby="recent-orders-title"
-                  className="rounded-2xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-5"
+                  className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:p-6 lg:col-span-5"
                 >
                   <div className="flex items-center justify-between">
                     <h2 id="recent-orders-title" className="font-serif-luxury text-xl font-semibold">
@@ -441,7 +783,7 @@ export function AdminDashboard({
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setTab('orders')}
+                      onClick={() => openTab('orders')}
                       className="text-xs font-semibold text-[#965C59] hover:underline"
                     >
                       View All →
@@ -465,21 +807,35 @@ export function AdminDashboard({
               </div>
 
               {/* Quick Products & Reviews Preview */}
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="rounded-2xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-7">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-serif-luxury text-xl font-semibold">Catalog Snapshot</h2>
+              <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
+                <div className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif-luxury text-xl font-semibold">
+                      Catalog Snapshot ({products.length} products)
+                    </h2>
                     <button
                       type="button"
-                      onClick={() => setTab('products')}
+                      onClick={() => openTab('products')}
                       className="btn-luxury-rose !min-h-[36px] !px-4 !text-xs"
                     >
                       Manage Products
                     </button>
                   </div>
-                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {products.slice(0, 4).map((p) => (
-                      <div key={p.id} className="rounded-xl border border-[#F5E7E7] bg-[#FFF9F5] p-2.5 text-center">
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
+                    {products.map((p) => (
+                      <div
+                        key={p.id}
+                        className="group relative rounded-xl border border-[#F5E7E7] bg-[#FFF9F5] p-2 text-center sm:p-2.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => requestSnapshotDelete(p)}
+                          aria-label={`Delete ${p.name}`}
+                          title={`Delete ${p.name}`}
+                          className="absolute right-1.5 top-1.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#B42318] shadow-xs transition hover:bg-[#FEF3F2]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                         <img
                           src={p.images[0]?.image_url || '/images/products/foundation.jpg'}
                           alt={p.name}
@@ -492,14 +848,14 @@ export function AdminDashboard({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-5">
+                <div className="rounded-2xl border border-[#F1DFDF] bg-white p-4 shadow-xs sm:p-6 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <h2 className="font-serif-luxury text-xl font-semibold">
                       Customer Reviews ({overview.pendingReviews} pending)
                     </h2>
                     <button
                       type="button"
-                      onClick={() => setTab('reviews')}
+                      onClick={() => openTab('reviews')}
                       className="text-xs font-semibold text-[#965C59] hover:underline"
                     >
                       Moderate →
@@ -527,8 +883,9 @@ export function AdminDashboard({
               products={products}
               categories={categories}
               currencySymbol={sym}
-              onProductsChange={(next) => {
+              onProductsChange={(next, nextCategories) => {
                 setProducts(next);
+                if (nextCategories) setCategories(nextCategories);
                 refreshOverview();
               }}
               onCategoriesChange={setCategories}
@@ -539,13 +896,13 @@ export function AdminDashboard({
           {/* C. ORDERS */}
           {tab === 'orders' && (
             <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
+              <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {['All', ...ORDER_STATUSES].map((st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setOrderFilter(st)}
-                    className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                    className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
                       orderFilter === st
                         ? 'bg-[#292020] text-white'
                         : 'border border-[#EEDBDB] bg-white text-[#292020] hover:border-[#B77B78]'
@@ -558,6 +915,7 @@ export function AdminDashboard({
 
               <div className="table-wrapper" tabIndex={0} role="region" aria-label="Orders management">
                 <table className="responsive-admin-table">
+                  <caption className="visually-hidden">Store orders management</caption>
                   <thead>
                     <tr>
                       <th scope="col">Order</th>
@@ -677,6 +1035,11 @@ export function AdminDashboard({
                     <div>
                       <h2 className="font-serif-luxury text-xl font-semibold text-[#292020]">
                         {c.full_name}
+                        {c.is_guest === 1 && (
+                          <span className="ml-2 inline-flex rounded-full bg-[#FBF0F0] px-2.5 py-0.5 font-sans text-[11px] font-semibold text-[#965C59]">
+                            Checkout Customer
+                          </span>
+                        )}
                       </h2>
                       <p className="text-xs text-[#6B5757]">
                         {c.email} • {c.phone || 'No phone'} • {c.default_city || 'Pakistan'}
@@ -858,6 +1221,44 @@ export function AdminDashboard({
           {toast}
         </div>
       )}
+
+      {/* Quick Delete Confirmation Modal from Dashboard Catalog Snapshot */}
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="snapshot-del-title"
+        closedby="any"
+        onClose={() => setConfirmDeleteProd(null)}
+        className="w-full max-w-md"
+      >
+        {confirmDeleteProd && (
+          <div className="p-6">
+            <h1 id="snapshot-del-title" className="font-serif-luxury text-2xl font-semibold text-[#292020]">
+              Delete Product?
+            </h1>
+            <p className="mt-2 text-sm text-[#5D4B4B]">
+              Permanently delete <strong>{confirmDeleteProd.name}</strong> from the store, admin dashboard, and website homepage?
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={closeSnapshotDelete}
+                className="rounded-full border border-[#DFC4C3] px-5 py-2.5 text-sm font-semibold text-[#292020] hover:bg-[#FBF0F0]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingProd}
+                onClick={confirmSnapshotDelete}
+                className="rounded-full bg-[#B42318] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#912018] disabled:opacity-60"
+              >
+                {deletingProd ? 'Deleting...' : 'Delete Permanently'}
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

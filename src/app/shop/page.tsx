@@ -45,7 +45,7 @@ export default async function ShopPage({
       openingHours={openingHours}
       categories={categories}
     >
-      <section className="border-b border-[#F1DFDF] bg-gradient-to-b from-[#FBF0F0] to-[#FFF9F5] px-4 py-10 sm:px-6">
+      <section className="border-b border-[#F1DFDF] bg-gradient-to-b from-[#FBF0F0] to-[#FFF9F5] px-4 py-8 sm:px-6 sm:py-10">
         <div className="mx-auto max-w-7xl">
           <nav aria-label="Breadcrumb" className="text-xs text-[#6B5757]">
             <Link href="/" className="hover:text-[#965C59]">
@@ -71,11 +71,11 @@ export default async function ShopPage({
           </div>
 
           {/* Filter pills & search */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-col gap-4 md:mt-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
               <Link
                 href="/shop"
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-4 py-2 text-xs font-semibold transition ${
                   !categorySlug && !bestseller && !newArrival
                     ? 'bg-[#292020] text-white'
                     : 'border border-[#EEDBDB] bg-white text-[#292020] hover:border-[#B77B78]'
@@ -85,7 +85,7 @@ export default async function ShopPage({
               </Link>
               <Link
                 href="/shop?bestseller=1"
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-4 py-2 text-xs font-semibold transition ${
                   bestseller
                     ? 'bg-[#292020] text-white'
                     : 'border border-[#EEDBDB] bg-white text-[#292020] hover:border-[#B77B78]'
@@ -95,7 +95,7 @@ export default async function ShopPage({
               </Link>
               <Link
                 href="/shop?newArrival=1"
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-4 py-2 text-xs font-semibold transition ${
                   newArrival
                     ? 'bg-[#292020] text-white'
                     : 'border border-[#EEDBDB] bg-white text-[#292020] hover:border-[#B77B78]'
@@ -107,7 +107,7 @@ export default async function ShopPage({
                 <Link
                   key={cat.id}
                   href={`/shop?category=${cat.slug}`}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full px-4 py-2 text-xs font-semibold transition ${
                     categorySlug === cat.slug
                       ? 'bg-[#B77B78] text-white'
                       : 'border border-[#EEDBDB] bg-white text-[#292020] hover:border-[#B77B78]'
@@ -129,9 +129,9 @@ export default async function ShopPage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         {products.length === 0 ? (
-          <div className="rounded-3xl border border-[#F1DFDF] bg-white p-12 text-center">
+          <div className="rounded-3xl border border-[#F1DFDF] bg-white p-10 text-center sm:p-12">
             <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
               No matching cosmetics found
             </h2>
@@ -143,7 +143,7 @@ export default async function ShopPage({
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (
               <ProductCard
                 key={product.id}

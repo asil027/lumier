@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProducts, getProductBySlug, getApprovedReviewsForProduct, getStoreBundle } from '@/lib/queries';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const slug = url.searchParams.get('slug');
