@@ -121,7 +121,7 @@ export function ensureSeeded() {
         promo_eyebrow, promo_heading, promo_description, promo_cta_text, promo_cta_link, promo_image_url,
         bestsellers_title, bestsellers_subtitle, new_arrivals_title, new_arrivals_subtitle,
         about_heading, about_body, footer_tagline, footer_policies_json, updated_at
-      ) VALUES (1, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (1, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       'Free Shipping on Orders Over Rs. 2,500  •  Complimentary Gift Wrap Available',
       'ATELIER LUMIÈRE',

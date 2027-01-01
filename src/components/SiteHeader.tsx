@@ -23,12 +23,11 @@ import { useStore } from './StoreContext';
 
 export function SiteHeader({
   settings,
-  homepage,
   openingHours,
   categories,
 }: {
   settings: StoreSettings;
-  homepage: HomepageContent;
+  homepage?: HomepageContent;
   openingHours: OpeningHour[];
   categories: Category[];
 }) {
@@ -81,29 +80,7 @@ export function SiteHeader({
         Skip to main content
       </a>
 
-      {/* A. Announcement Bar */}
-      {homepage.announcement_enabled === 1 && (
-        <div className="border-b border-[#EEDBDB] bg-[#FBF0F0] px-3 py-1.5 text-[11px] text-[#292020] sm:px-4 sm:py-2 sm:text-xs">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <Truck className="h-3.5 w-3.5 shrink-0 text-[#965C59]" aria-hidden="true" />
-              <span>{homepage.announcement_text}</span>
-            </span>
-            <span className="hidden text-[#C7A9A9] md:inline" aria-hidden="true">
-              |
-            </span>
-            <span className="hidden items-center gap-1.5 text-[#5D4B4B] sm:inline-flex">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-[#965C59]" aria-hidden="true" />
-              <span>
-                Open Today ({todayStatus.todayName}):{' '}
-                <strong>{todayStatus.scheduleLabel}</strong> (PKT)
-              </span>
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* B. Navigation Bar */}
+      {/* Navigation Bar */}
       <header className="sticky top-0 z-40 border-b border-[#F1DFDF] bg-[#FFF9F5]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5">
           {/* Mobile menu toggle */}

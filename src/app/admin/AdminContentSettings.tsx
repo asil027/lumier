@@ -77,36 +77,6 @@ export function AdminHomepagePanel({
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* Announcement Bar */}
-      <div className="rounded-2xl border border-[#EEDBDB] bg-white p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-serif-luxury text-xl font-semibold text-[#292020]">
-            Announcement Bar
-          </h2>
-          <label className="flex items-center gap-2 text-xs font-semibold">
-            <input
-              type="checkbox"
-              checked={hp.announcement_enabled === 1}
-              onChange={(e) => setHp({ ...hp, announcement_enabled: e.target.checked ? 1 : 0 })}
-              className="accent-[#B77B78]"
-            />
-            Show Announcement Bar
-          </label>
-        </div>
-        <div className="mt-3">
-          <label htmlFor="hp-ann" className="mb-1 block text-xs font-semibold text-[#5D4B4B]">
-            Promotional Announcement Text
-          </label>
-          <input
-            id="hp-ann"
-            type="text"
-            value={hp.announcement_text}
-            onChange={(e) => setHp({ ...hp, announcement_text: e.target.value })}
-            className="luxury-input"
-          />
-        </div>
-      </div>
-
       {/* Hero Section */}
       <div className="rounded-2xl border border-[#EEDBDB] bg-white p-6">
         <h2 className="font-serif-luxury text-xl font-semibold text-[#292020]">
