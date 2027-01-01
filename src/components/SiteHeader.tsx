@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
   ShoppingBag,
-  Sparkles,
   Trash2,
   Truck,
   User,
@@ -447,7 +446,7 @@ export function SiteHeader({
           <div className="border-b border-[#F5E7E7] bg-[#FBF0F0] px-4 py-2.5 text-xs text-[#292020] sm:px-6">
             {remainingForFree === 0 ? (
               <p className="flex items-center gap-1.5 font-medium text-[#7C4744]">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <Truck className="h-4 w-4" aria-hidden="true" />
                 You unlocked complimentary Free Shipping across Pakistan!
               </p>
             ) : (
@@ -464,7 +463,7 @@ export function SiteHeader({
               <div className="py-12 text-center">
                 <p className="font-serif-luxury text-xl text-[#292020]">Your bag is empty</p>
                 <p className="mt-1 text-sm text-[#6B5757]">
-                  Explore our silky foundations, velvet lipsticks, and rose-gold brushes.
+                  Add foundations, lip shades, or brushes to get started.
                 </p>
                 <Link
                   href="/shop"

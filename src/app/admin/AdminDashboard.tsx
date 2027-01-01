@@ -8,6 +8,7 @@ import {
   ClipboardList,
   ExternalLink,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Menu,
   MessageSquareHeart,
@@ -15,10 +16,10 @@ import {
   RefreshCw,
   Settings,
   ShoppingBag,
-  Sparkles,
   Star,
   Trash2,
   Users,
+  Wallet,
   X,
   XCircle,
 } from 'lucide-react';
@@ -381,7 +382,7 @@ export function AdminDashboard({
     { id: 'orders', label: 'Orders', icon: ClipboardList, badge: overview.unseenOrders },
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'reviews', label: 'Reviews', icon: MessageSquareHeart, badge: overview.unseenReviews },
-    { id: 'homepage', label: 'Homepage CMS', icon: Sparkles },
+    { id: 'homepage', label: 'Homepage CMS', icon: LayoutTemplate },
     { id: 'settings', label: 'Store Settings', icon: Settings },
   ];
 
@@ -559,13 +560,13 @@ export function AdminDashboard({
                 {[
                   { label: 'Total Orders', value: String(overview.totalOrders), icon: ShoppingBag, spanMobile: false },
                   { label: 'Pending Orders', value: String(overview.pendingOrders), icon: ClipboardList, spanMobile: false },
-                  { label: 'Total Revenue', value: formatPKR(overview.totalRevenue, sym), icon: Sparkles, spanMobile: true },
+                  { label: 'Total Revenue', value: formatPKR(overview.totalRevenue, sym), icon: Wallet, spanMobile: true },
                   { label: 'Total Products', value: String(overview.totalProducts), icon: Package, spanMobile: false },
                   { label: 'Total Customers', value: String(overview.totalCustomers), icon: Users, spanMobile: false },
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
-                    className={`rounded-2xl border border-[#F1DFDF] bg-gradient-to-br from-white to-[#FBF0F0] p-3.5 shadow-xs sm:p-5 ${
+                    className={`rounded-2xl border border-[#F1DFDF] bg-white p-3.5 shadow-xs sm:p-5 ${
                       kpi.spanMobile ? 'col-span-2 sm:col-span-1' : ''
                     }`}
                   >
@@ -1114,7 +1115,7 @@ export function AdminDashboard({
                   ))}
                 </div>
                 <p className="text-xs text-[#6B5757]">
-                  Reviews stay hidden from the homepage; approved reviews appear on product pages only if enabled in Store Settings.
+                  Approved reviews appear on product pages when enabled in Store Settings.
                 </p>
               </div>
 

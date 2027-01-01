@@ -20,7 +20,7 @@ export function CartClient({ settings }: { settings: StoreSettings }) {
   if (cartItems.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-        <div className="rounded-3xl border border-[#F1DFDF] bg-white p-12 shadow-xs">
+        <div className="rounded-2xl border border-[#F1DFDF] bg-white p-12 shadow-xs">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FBF0F0] text-[#965C59]">
             <ShoppingBag className="h-7 w-7" aria-hidden="true" />
           </div>
@@ -115,7 +115,7 @@ export function CartClient({ settings }: { settings: StoreSettings }) {
           ))}
         </div>
 
-        <aside className="rounded-3xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-4 lg:self-start">
+        <aside className="rounded-2xl border border-[#F1DFDF] bg-white p-6 shadow-xs lg:col-span-4 lg:self-start">
           <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
             Order Summary
           </h2>

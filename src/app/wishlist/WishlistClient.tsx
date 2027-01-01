@@ -27,7 +27,7 @@ export function WishlistClient({ settings }: { settings: StoreSettings }) {
       </div>
 
       {wishlistProducts.length === 0 ? (
-        <div className="mt-8 rounded-3xl border border-[#F1DFDF] bg-white p-8 text-center sm:p-12">
+        <div className="mt-8 rounded-2xl border border-[#F1DFDF] bg-white p-8 text-center sm:p-12">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FBF0F0] text-[#965C59]">
             <Heart className="h-6 w-6" aria-hidden="true" />
           </div>

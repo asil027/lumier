@@ -14,8 +14,8 @@
   --rose-gold-deep: #965C59;
   --border-blush: #EEDBDB;
   --card-bg: #FAF0EF;
-  --shadow-soft: 0 10px 30px -12px rgba(41, 32, 32, 0.12);
-  --shadow-card: 0 6px 22px -8px rgba(183, 123, 120, 0.22);
+  --shadow-soft: 0 8px 24px -12px rgba(41, 32, 32, 0.1);
+  --shadow-card: 0 4px 16px -8px rgba(41, 32, 32, 0.1);
   --target-size: 24px;
 }
 
@@ -252,7 +252,7 @@ dialog::backdrop {
   }
 }
 
-/* Luxury heading divider matching reference image */
+/* Luxury heading divider */
 .section-divider-heading {
   display: flex;
   align-items: center;
@@ -265,8 +265,8 @@ dialog::backdrop {
   height: 1px;
   flex: 1 1 0%;
   min-width: 1.25rem;
-  max-width: 14rem;
-  background: linear-gradient(to right, transparent, var(--soft-rose), transparent);
+  max-width: 10rem;
+  background: #E8D5D5;
 }
 
 /* Hide scrollbars cleanly for horizontal pill strips on mobile */

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Award, HeartHandshake, Leaf, Sparkles } from 'lucide-react';
+import { Award, HeartHandshake, Leaf, Palette } from 'lucide-react';
 import { getStoreBundle } from '@/lib/queries';
 import { StorefrontShell } from '@/components/StorefrontShell';
 
@@ -15,7 +15,7 @@ export default function AboutPage() {
       openingHours={openingHours}
       categories={categories}
     >
-      <section className="bg-gradient-to-b from-[#F9E3E3] to-[#FFF9F5] px-4 py-10 sm:px-6 sm:py-14">
+      <section className="border-b border-[#F1DFDF] bg-[#FAF0EF] px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#965C59]">
@@ -41,7 +41,7 @@ export default function AboutPage() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-3xl border border-[#EEDBDB] shadow-lg">
+            <div className="overflow-hidden rounded-2xl border border-[#EEDBDB] shadow-md">
               <img
                 src={homepage.hero_image_url || '/images/hero-lumiere.jpg'}
                 alt="Lumière Makeup luxury beauty story"
@@ -56,7 +56,7 @@ export default function AboutPage() {
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {[
             {
-              icon: Sparkles,
+              icon: Palette,
               title: 'True-to-Tone Pigments',
               desc: 'Engineered for warm, olive, neutral, and deep undertones without grey cast.',
             },

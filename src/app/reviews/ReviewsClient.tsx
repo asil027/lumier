@@ -59,16 +59,16 @@ export function ReviewsClient({
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-      <div className="rounded-3xl border border-[#F1DFDF] bg-white p-8 shadow-sm sm:p-10">
+      <div className="rounded-2xl border border-[#F1DFDF] bg-white p-6 shadow-sm sm:p-10">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#965C59]">
-          Customer Feedback Portal
+          Product Reviews
         </p>
         <h1 className="mt-2 font-serif-luxury text-3xl font-semibold text-[#292020] sm:text-4xl">
           Share Your Lumière Experience
         </h1>
         <p className="mt-2 flex items-center gap-2 text-xs text-[#6B5757]">
           <Lock className="h-3.5 w-3.5 text-[#965C59]" aria-hidden="true" />
-          All submitted reviews are kept private for team moderation before optional publication.
+          Reviews are reviewed by our team before being published on product pages.
         </p>
 
         {submitted ? (
@@ -78,7 +78,7 @@ export function ReviewsClient({
               Thank You for Your Feedback
             </h2>
             <p className="mt-1.5 text-sm text-[#4E3E3E]">
-              Your review has been saved to our database and sent to our moderation team.
+              Your review has been received by our team.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button

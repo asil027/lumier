@@ -15,10 +15,10 @@ export default function ContactPage() {
       openingHours={openingHours}
       categories={categories}
     >
-      <section className="border-b border-[#F1DFDF] bg-gradient-to-b from-[#FBF0F0] to-[#FFF9F5] px-4 py-9 sm:px-6 sm:py-12">
+      <section className="border-b border-[#F1DFDF] bg-[#FAF0EF] px-4 py-9 sm:px-6 sm:py-12">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#965C59]">
-            Beauty Concierge & Boutique
+            Boutique & Support
           </p>
           <h1 className="mt-2 font-serif-luxury text-3xl font-semibold text-[#292020] sm:text-4xl">
             Contact {settings.store_name}
@@ -68,7 +68,7 @@ export default function ContactPage() {
                   rel="noopener noreferrer"
                   className="font-medium hover:text-[#965C59]"
                 >
-                  WhatsApp Concierge: {settings.whatsapp_number}
+                  WhatsApp: {settings.whatsapp_number}
                 </a>
               </li>
               <li className="flex items-center gap-3">

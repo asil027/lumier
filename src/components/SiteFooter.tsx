@@ -100,7 +100,7 @@ export function SiteFooter({
             </li>
             <li>
               <Link href="/contact" className="hover:text-white">
-                Contact Beauty Concierge
+                Contact Us
               </Link>
             </li>
             <li>

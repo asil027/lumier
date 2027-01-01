@@ -67,7 +67,7 @@ export function ProductDetailClient({
       <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Product Image Gallery */}
         <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-2xl border border-[#F1DFDF] bg-gradient-to-b from-[#FCEBEB] to-[#F7DCDC] sm:rounded-3xl">
+          <div className="overflow-hidden rounded-2xl border border-[#F1DFDF] bg-[#FAF0EF]">
             <img
               src={images[activeImageIdx]?.image_url}
               alt={images[activeImageIdx]?.alt_text || product.name}
@@ -279,7 +279,7 @@ export function ProductDetailClient({
                 Verified Customer Feedback
               </h2>
               <p className="mt-1 text-sm text-[#6B5757]">
-                All submitted reviews are moderated by our beauty team before appearing here.
+                Verified customer feedback for this product.
               </p>
             </div>
             <Link href={`/reviews?productId=${product.id}`} className="btn-luxury-dark">

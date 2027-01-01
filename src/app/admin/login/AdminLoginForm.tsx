@@ -34,8 +34,8 @@ export function AdminLoginForm() {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-[#292020] via-[#3A2B2B] to-[#1D1616] px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-[#4E3C3C] bg-[#FFF9F5] p-8 shadow-2xl sm:p-10">
+    <div className="flex min-h-dvh items-center justify-center bg-[#292020] px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-[#4E3C3C] bg-[#FFF9F5] p-8 shadow-xl sm:p-10">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F4D5D5] text-[#292020]">
             <ShieldCheck className="h-6 w-6" aria-hidden="true" />

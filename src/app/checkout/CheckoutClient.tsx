@@ -103,7 +103,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
   if (confirmed) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-[#EEDBDB] bg-white p-8 shadow-sm sm:p-10">
+        <div className="rounded-2xl border border-[#EEDBDB] bg-white p-8 shadow-sm sm:p-10">
           <div className="flex items-center gap-3 text-[#2E6F40]">
             <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
             <div>
@@ -378,7 +378,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           <div>
                             <label htmlFor="card-num" className="mb-1 block text-xs font-medium">
-                              Card Number (Gateway Tokenization)
+                              Card Number
                             </label>
                             <input
                               id="card-num"
@@ -395,7 +395,7 @@ export function CheckoutClient({ settings }: { settings: StoreSettings }) {
                           </div>
                           <div className="flex items-end text-xs text-[#6B5757]">
                             <Lock className="mr-1.5 h-3.5 w-3.5 text-[#965C59]" aria-hidden="true" />
-                            256-bit Encrypted Payment Adapter Ready
+                            Encrypted Card Processing
                           </div>
                         </div>
                       )}

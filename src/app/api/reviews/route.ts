@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       reviewId: Number(info.lastInsertRowid),
       status: 'pending',
-      message: 'Thank you! Your feedback has been submitted to our beauty team for moderation.',
+      message: 'Thank you! Your review has been received by our team.',
     });
   } catch (err) {
     return NextResponse.json(

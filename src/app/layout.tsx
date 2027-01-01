@@ -8,9 +8,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'LUMIÈRE MAKEUP | Luxury Cosmetics & Beauty Store Pakistan',
+  title: 'LUMIÈRE MAKEUP | Cosmetics & Beauty Store Pakistan',
   description:
-    'Unleash your natural glow with Lumière Makeup — luxury foundations, velvet matte lipsticks, blush palettes, brushes, and long-wear setting sprays crafted for every you.',
+    'Shop breathable foundations, velvet matte lipsticks, blush palettes, brushes, and long-wear setting sprays crafted for Pakistani skin tones.',
 };
 
 export default function RootLayout({
@@ -20,6 +20,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        />
+      </head>
       <body className="min-h-dvh flex flex-col bg-[#FFF9F5] text-[#292020]">
         {children}
       </body>

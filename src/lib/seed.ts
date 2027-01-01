@@ -91,7 +91,7 @@ export function ensureSeeded() {
         label: 'Returns & Exchanges',
         slug: 'returns-policy',
         content:
-          'Unopened, sealed cosmetics may be returned or exchanged within 7 days of delivery. Contact our beauty concierge with your order number for a seamless pickup.',
+          'Unopened, sealed cosmetics may be returned or exchanged within 7 days of delivery. Reach out to our team with your order number to arrange pickup.',
       },
       {
         label: 'Privacy Policy',
@@ -108,7 +108,7 @@ export function ensureSeeded() {
     ];
     const highlights = [
       'Prep & Luminous Foundation Coverage',
-      'Seamless Under-Eye Concealer Application',
+      'Natural Under-Eye Concealer Application',
       'Soft-Glam Rose & Champagne Eye Makeup',
       'Velvet Matte Lip Contour & Gloss Finish',
       '16-Hour Full-Coverage Setting Mist Look',
@@ -123,31 +123,31 @@ export function ensureSeeded() {
         about_heading, about_body, footer_tagline, footer_policies_json, updated_at
       ) VALUES (1, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
-      'Free Shipping on Orders Over Rs. 2,500  •  Complimentary Luxury Gift Wrap Available',
-      'LUXURY BEAUTY • LASTING CONFIDENCE',
-      'Unleash Your Natural Glow',
-      'Premium Makeup for Every You. Feel Beautiful. Always.',
+      'Free Shipping on Orders Over Rs. 2,500  •  Complimentary Gift Wrap Available',
+      'ATELIER LUMIÈRE',
+      'Skin-First Luxury Cosmetics',
+      'Breathable foundations, velvet lip color, and hand-sculpted brushes crafted for Pakistani skin tones.',
       'Shop Now',
       '/shop',
       '/images/hero-lumiere.jpg',
-      'Discover Your Perfect Glow',
-      'Watch our lead makeup artist demonstrate a complete luminous full-coverage look — from silk foundation and radiant concealer to sculpted eyes and velvet lips.',
+      'The Five-Minute Luminous Routine',
+      'See our lead artist layer silk foundation, brightening concealer, and velvet lip color for a natural all-day finish.',
       '/videos/lumiere-transformation.webm',
       '/images/video-poster.jpg',
       JSON.stringify(highlights),
-      'THE ROSE SILK EDIT',
-      'Effortless Radiance, Crafted for Pakistani Skin Tones',
-      'Weightless buildable coverage, skin-loving botanicals, and rose-gold luxury textures designed to stay fresh from morning meetings to midnight celebrations.',
+      'SEASONAL EDIT',
+      'Formulated for Warm, Olive & Deep Undertones',
+      'Buildable coverage infused with damask rosehip and vitamin E—comfortable from morning errands through late-night celebrations.',
       'Explore Collection',
       '/shop',
       '/images/promo-banner.png',
       'Bestsellers',
-      'Cult-favorite formulas adored by makeup artists and beauty lovers across Pakistan.',
+      'Most-ordered shades and everyday vanity staples across Pakistan.',
       'New Arrivals',
-      'Freshly formulated luxury releases for your everyday vanity ritual.',
-      'Crafted for Radiance & Skin-First Luxury',
-      'Born in Pakistan with a passion for breathable, long-wear elegance, Lumière Makeup pairs dermatologically tested pigments with silky rosehip, squalane, and vitamin E.',
-      'Luxury cosmetics crafted with skin-loving botanicals, rich pigments, and timeless rose-gold elegance.',
+      'Recent additions to our seasonal shade lineup.',
+      'Made for Real Skin & Long Days',
+      'Founded in Faisalabad, Lumière Makeup formulates breathable, dermatologist-tested pigments enriched with squalane, rosehip oil, and vitamin E for humid climates.',
+      'Breathable pigments and skin-nourishing formulas, crafted for everyday confidence.',
       JSON.stringify(policies),
       now
     );
@@ -359,7 +359,7 @@ export function ensureSeeded() {
         cat: 'face-makeup',
         name: 'Radiant Silk Concealer',
         slug: 'radiant-silk-concealer',
-        short: 'Crease-proof brightening concealer for seamless coverage.',
+        short: 'Crease-proof brightening concealer with smooth, natural coverage.',
         desc: 'Covers dark circles and blemishes with medium-to-full buildable coverage while brightening the under-eye area.',
         price: 2100,
         discount: null,
@@ -672,7 +672,67 @@ export function ensureSeeded() {
   }
 
   backfillGuestOrderCustomers();
+  upgradeLegacyDefaultCopy();
   globalThis.__lumiereSeeded = true;
+}
+
+/**
+ * Replaces untouched legacy AI-placeholder defaults in homepage_content without
+ * altering any fields already customized by the store admin.
+ */
+function upgradeLegacyDefaultCopy() {
+  const db = getDb();
+  const replacements: Array<[string, string, string]> = [
+    ['hero_eyebrow', 'LUXURY BEAUTY • LASTING CONFIDENCE', 'ATELIER LUMIÈRE'],
+    ['hero_heading', 'Unleash Your Natural Glow', 'Skin-First Luxury Cosmetics'],
+    [
+      'hero_subtitle',
+      'Premium Makeup for Every You. Feel Beautiful. Always.',
+      'Breathable foundations, velvet lip color, and hand-sculpted brushes crafted for Pakistani skin tones.',
+    ],
+    ['video_heading', 'Discover Your Perfect Glow', 'The Five-Minute Luminous Routine'],
+    [
+      'video_subheading',
+      'Watch our lead makeup artist demonstrate a complete luminous full-coverage look — from silk foundation and radiant concealer to sculpted eyes and velvet lips.',
+      'See our lead artist layer silk foundation, brightening concealer, and velvet lip color for a natural all-day finish.',
+    ],
+    ['promo_eyebrow', 'THE ROSE SILK EDIT', 'SEASONAL EDIT'],
+    [
+      'promo_heading',
+      'Effortless Radiance, Crafted for Pakistani Skin Tones',
+      'Formulated for Warm, Olive & Deep Undertones',
+    ],
+    [
+      'promo_description',
+      'Weightless buildable coverage, skin-loving botanicals, and rose-gold luxury textures designed to stay fresh from morning meetings to midnight celebrations.',
+      'Buildable coverage infused with damask rosehip and vitamin E—comfortable from morning errands through late-night celebrations.',
+    ],
+    [
+      'bestsellers_subtitle',
+      'Cult-favorite formulas adored by makeup artists and beauty lovers across Pakistan.',
+      'Most-ordered shades and everyday vanity staples across Pakistan.',
+    ],
+    [
+      'new_arrivals_subtitle',
+      'Freshly formulated luxury releases for your everyday vanity ritual.',
+      'Recent additions to our seasonal shade lineup.',
+    ],
+    ['about_heading', 'Crafted for Radiance & Skin-First Luxury', 'Made for Real Skin & Long Days'],
+    [
+      'about_body',
+      'Born in Pakistan with a passion for breathable, long-wear elegance, Lumière Makeup pairs dermatologically tested pigments with silky rosehip, squalane, and vitamin E.',
+      'Founded in Faisalabad, Lumière Makeup formulates breathable, dermatologist-tested pigments enriched with squalane, rosehip oil, and vitamin E for humid climates.',
+    ],
+    [
+      'footer_tagline',
+      'Luxury cosmetics crafted with skin-loving botanicals, rich pigments, and timeless rose-gold elegance.',
+      'Breathable pigments and skin-nourishing formulas, crafted for everyday confidence.',
+    ],
+  ];
+
+  for (const [col, legacyVal, nextVal] of replacements) {
+    db.prepare(`UPDATE homepage_content SET ${col} = ? WHERE id = 1 AND ${col} = ?`).run(nextVal, legacyVal);
+  }
 }
 
 /**

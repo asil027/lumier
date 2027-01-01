@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Heart, ShoppingBag, Star, Sparkles } from 'lucide-react';
+import { Heart, ShoppingBag, Star } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import { discountPercent, formatPKR } from '@/lib/format';
 import { useStore } from './StoreContext';
@@ -49,9 +49,9 @@ export function ProductCard({
   };
 
   return (
-    <article className="group relative flex flex-col rounded-2xl border border-[#F1DFDF] bg-white p-2.5 shadow-[0_6px_22px_-12px_rgba(183,123,120,0.28)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_14px_32px_-12px_rgba(183,123,120,0.38)] sm:p-3.5">
-      {/* Blush image frame matching reference */}
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-b from-[#FCEBEB] to-[#F7DCDC]">
+    <article className="group relative flex flex-col rounded-2xl border border-[#F1DFDF] bg-white p-2.5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-[#D9B5B5] hover:shadow-md sm:p-3.5">
+      {/* Blush image frame */}
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#FAF0EF]">
         <Link href={`/product/${product.slug}`} className="block h-full w-full">
           <img
             src={primaryImage}
@@ -62,8 +62,7 @@ export function ProductCard({
         </Link>
 
         {badgeText && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#B77B78] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white shadow-sm sm:left-2.5 sm:top-2.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
-            {badgeText === 'Best Seller' && <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />}
+          <span className="absolute left-2 top-2 inline-flex items-center rounded-full bg-[#B77B78] px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white shadow-xs sm:left-2.5 sm:top-2.5 sm:py-1 sm:text-[11px]">
             {badgeText}
           </span>
         )}

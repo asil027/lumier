@@ -79,7 +79,7 @@ export function HomeLiveClient({
       categories={categories}
     >
       {/* C. Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F9E3E3] via-[#F4D5D5] to-[#E9B7B8]">
+      <section className="relative overflow-hidden border-b border-[#EEDBDB] bg-[#F5DFDF]">
         <div className="mx-auto grid max-w-7xl items-center lg:grid-cols-12">
           {/* Hero Typography Overlay */}
           <div className="relative z-10 px-4 py-8 sm:px-8 sm:py-12 lg:col-span-6 lg:px-10 lg:py-20">
@@ -99,7 +99,7 @@ export function HomeLiveClient({
               </Link>
               <Link
                 href="/shop?bestseller=1"
-                className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#292020]/25 bg-white/75 px-6 text-sm font-semibold text-[#292020] backdrop-blur transition hover:bg-white min-[420px]:w-auto"
+                className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#292020]/25 bg-white/85 px-6 text-sm font-semibold text-[#292020] transition hover:bg-white min-[420px]:w-auto"
               >
                 Explore Bestsellers
               </Link>
@@ -108,17 +108,13 @@ export function HomeLiveClient({
 
           {/* Hero Model & Cosmetics Composition */}
           <div className="relative lg:col-span-6">
-            <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10] lg:aspect-[5/4] lg:rounded-l-[2.5rem]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10] lg:aspect-[5/4] lg:rounded-l-2xl">
               <img
                 src={homepage.hero_image_url || '/images/hero-lumiere.jpg'}
-                alt="Lumière Makeup luxury collection and model"
+                alt="Lumière Makeup collection and model"
                 fetchPriority="high"
                 loading="eager"
                 className="h-full w-full object-cover object-right"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-[#F4D5D5] to-transparent lg:block"
               />
             </div>
           </div>
@@ -166,7 +162,7 @@ export function HomeLiveClient({
             </div>
             <div>
               <p className="text-sm font-semibold text-[#292020]">Customer Support</p>
-              <p className="text-xs text-[#6B5757]">Beauty shade advice & care</p>
+              <p className="text-xs text-[#6B5757]">Shade matching & order help</p>
             </div>
           </div>
         </div>
@@ -182,7 +178,7 @@ export function HomeLiveClient({
             Shop by Category
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-xs text-[#6B5757] sm:mt-2.5 sm:text-sm">
-            Curated beauty essentials crafted for effortless everyday glam and bridal radiance.
+            Browse everyday essentials and bridal favorites by category.
           </p>
         </div>
 
@@ -191,7 +187,7 @@ export function HomeLiveClient({
             <Link
               key={cat.id}
               href={`/shop?category=${cat.slug}`}
-              className="group overflow-hidden rounded-2xl border border-[#F1DFDF] bg-white p-2.5 shadow-xs transition duration-200 hover:-translate-y-1 hover:border-[#E9B7B8] hover:shadow-[0_12px_28px_-12px_rgba(183,123,120,0.35)] sm:p-3"
+              className="group overflow-hidden rounded-2xl border border-[#F1DFDF] bg-white p-2.5 transition duration-200 hover:-translate-y-0.5 hover:border-[#D9B5B5] hover:shadow-sm sm:p-3"
             >
               <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#FBF0F0]">
                 <img
@@ -276,7 +272,7 @@ export function HomeLiveClient({
                 Signature Collection
               </h2>
               <p className="mt-1 text-xs text-[#6B5757] sm:text-sm">
-                More luxury essentials available now across Pakistan.
+                More shades and formulas available for nationwide delivery.
               </p>
             </div>
             <Link
@@ -301,7 +297,7 @@ export function HomeLiveClient({
 
       {/* I. Promotional Banner */}
       <section aria-labelledby="promo-banner-heading" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="relative overflow-hidden rounded-3xl border border-[#EEDBDB] bg-[#FFF9F5] shadow-[0_16px_40px_-20px_rgba(41,32,32,0.22)] sm:rounded-[2rem]">
+        <div className="relative overflow-hidden rounded-2xl border border-[#EEDBDB] bg-[#FFF9F5] shadow-xs">
           <img
             src={homepage.promo_image_url || '/images/promo-banner.png'}
             alt={homepage.promo_heading}
@@ -309,7 +305,7 @@ export function HomeLiveClient({
             className="hidden h-full w-full object-cover object-right lg:absolute lg:inset-0 lg:block"
           />
           <div className="relative z-10 grid items-center lg:grid-cols-12">
-            <div className="bg-gradient-to-r from-[#FFF9F5]/95 via-[#FFF9F5]/90 to-transparent p-5 sm:p-10 lg:col-span-6 lg:p-12 lg:py-16">
+            <div className="bg-[#FFF9F5]/95 p-5 sm:p-10 lg:col-span-6 lg:p-12 lg:py-16">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#965C59] sm:text-xs sm:tracking-[0.24em]">
                 {homepage.promo_eyebrow}
               </p>
@@ -329,7 +325,7 @@ export function HomeLiveClient({
                 </Link>
                 <Link
                   href="/reviews"
-                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#B77B78] bg-white/85 px-6 text-sm font-semibold text-[#292020] transition hover:bg-white min-[420px]:w-auto"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#B77B78] bg-white px-6 text-sm font-semibold text-[#292020] transition hover:bg-[#FBF0F0] min-[420px]:w-auto"
                 >
                   Share Your Review
                 </Link>
@@ -347,21 +343,21 @@ export function HomeLiveClient({
         </div>
       </section>
 
-      {/* Private Feedback CTA (No reviews displayed on homepage) */}
+      {/* Feedback CTA */}
       <section aria-labelledby="feedback-cta-heading" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 sm:pb-14">
-        <div className="flex flex-col items-center justify-between gap-5 rounded-3xl border border-[#EEDBDB] bg-[#FBF0F0] px-5 py-6 text-center sm:flex-row sm:gap-6 sm:px-8 sm:py-8 sm:text-left">
+        <div className="flex flex-col items-center justify-between gap-5 rounded-2xl border border-[#EEDBDB] bg-[#FBF0F0] px-5 py-6 text-center sm:flex-row sm:gap-6 sm:px-8 sm:py-8 sm:text-left">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#965C59] sm:text-xs">
-              Customer Care & Feedback
+              Customer Feedback
             </p>
             <h2
               id="feedback-cta-heading"
               className="mt-1 font-serif-luxury text-xl font-semibold text-[#292020] sm:text-3xl"
             >
-              Tried Lumière Makeup? Share Your Review
+              Tried Lumière Makeup? Share Your Experience
             </h2>
             <p className="mt-1 text-xs text-[#5D4B4B] sm:text-sm">
-              Submit your star rating and feedback directly to our beauty team. All submissions remain private during moderation.
+              Leave a star rating and product note for our team.
             </p>
           </div>
           <Link href="/reviews" className="btn-luxury-rose w-full shrink-0 sm:w-auto">

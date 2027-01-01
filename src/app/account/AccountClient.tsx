@@ -105,7 +105,7 @@ export function AccountClient({ settings }: { settings: StoreSettings }) {
   if (!customer) {
     return (
       <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-[#F1DFDF] bg-white p-8 shadow-sm">
+        <div className="rounded-2xl border border-[#F1DFDF] bg-white p-8 shadow-sm">
           <div className="text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FBF0F0] text-[#965C59]">
               <User className="h-6 w-6" aria-hidden="true" />

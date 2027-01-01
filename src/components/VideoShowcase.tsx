@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { CheckCircle2, Play, Sparkles } from 'lucide-react';
+import { CheckCircle2, Film, Play } from 'lucide-react';
 import type { HomepageContent } from '@/lib/types';
 import { isYouTubeOrVimeo } from '@/lib/format';
 
@@ -29,8 +29,8 @@ export function VideoShowcase({ homepage }: { homepage: HomepageContent }) {
         {/* Left Editorial Column */}
         <div className="lg:col-span-5">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5B4545] bg-[#362A2A] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F4D5D5]">
-            <Sparkles className="h-3.5 w-3.5 text-[#E9B7B8]" aria-hidden="true" />
-            Makeup Transformation Film
+            <Film className="h-3.5 w-3.5 text-[#E9B7B8]" aria-hidden="true" />
+            Application Guide
           </span>
 
           <h2
@@ -91,7 +91,7 @@ export function VideoShowcase({ homepage }: { homepage: HomepageContent }) {
                     type="button"
                     onClick={handleStart}
                     aria-label="Play makeup application video"
-                    className="group absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/45 via-transparent to-black/15 transition hover:bg-black/35"
+                    className="group absolute inset-0 flex items-center justify-center bg-black/25 transition hover:bg-black/35"
                   >
                     <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/60 bg-[#FFF9F5]/90 text-[#292020] shadow-2xl transition group-hover:scale-110">
                       <Play className="ml-0.5 h-7 w-7 fill-[#292020]" aria-hidden="true" />

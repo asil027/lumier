@@ -45,7 +45,7 @@ export default async function ShopPage({
       openingHours={openingHours}
       categories={categories}
     >
-      <section className="border-b border-[#F1DFDF] bg-gradient-to-b from-[#FBF0F0] to-[#FFF9F5] px-4 py-8 sm:px-6 sm:py-10">
+      <section className="border-b border-[#F1DFDF] bg-[#FAF0EF] px-4 py-8 sm:px-6 sm:py-10">
         <div className="mx-auto max-w-7xl">
           <nav aria-label="Breadcrumb" className="text-xs text-[#6B5757]">
             <Link href="/" className="hover:text-[#965C59]">
@@ -131,7 +131,7 @@ export default async function ShopPage({
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         {products.length === 0 ? (
-          <div className="rounded-3xl border border-[#F1DFDF] bg-white p-10 text-center sm:p-12">
+          <div className="rounded-2xl border border-[#F1DFDF] bg-white p-10 text-center sm:p-12">
             <h2 className="font-serif-luxury text-2xl font-semibold text-[#292020]">
               No matching cosmetics found
             </h2>
